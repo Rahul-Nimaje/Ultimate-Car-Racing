@@ -24,6 +24,9 @@ const raceDir = String.fromEnvironment('RACE_DIR');
 const confirmEmail = bool.fromEnvironment('CONFIRM_EMAIL');
 const mailbox = String.fromEnvironment('MAILBOX');
 
+/// Set for servers on the internet: they refuse the made-up addresses used here.
+const skipEmail = bool.fromEnvironment('SKIP_EMAIL');
+
 final _run = Random().nextInt(1 << 30).toRadixString(36);
 String name(String who) => '${who}_$_run';
 
@@ -62,7 +65,7 @@ void main() {
     await expectLater(
         Phone().backend.signIn('${name('ann')}@test.local', 'wrong-password'),
         throwsA(isA<AuthFailure>()));
-  });
+  }, skip: skipEmail ? 'needs a server that takes made-up addresses' : false);
 
   test('a guest gets an own id and keeps everything when registering',
       () async {
@@ -75,6 +78,11 @@ void main() {
     final id = a.backend.userId;
     final cars = await a.backend.garage();
     await a.backend.setPaint(cars.owned.first.id, '#1B998B');
+    if (skipEmail) {
+      expect((await a.backend.garage()).owned.first.paintHex, '#1B998B');
+      markTestSkipped('registering needs a server that takes made-up addresses');
+      return;
+    }
     final mail = '${name('gus')}@test.local';
     final done = await a.backend.registerGuest(mail, 'password1', name('gus'));
     expect(done, !confirmEmail);
