@@ -1,22 +1,67 @@
 class_name Track
 extends RefCounted
-## Harbor Loop: a closed city circuit of straights and 90 degree corners.
-## Everything about its shape derives from LAYOUT. Lap and checkpoint counts come from the backend.
+## A closed city circuit of straights and corners. Everything about its shape derives from its layout in ALL.
+## Lap and checkpoint counts come from the backend. To add a track: ALL here, City.PLACES, the `races` table,
+## and tracks.dart in the app; tests/maps_test.gd checks that they fit together.
 
 const HALF_WIDTH := 9.0
 
-## Positive: straight length. Vector2(radius, side): corner, side +1 right or -1 left.
-const LAYOUT: Array = [
-	320.0, Vector2(50, 1),
-	60.0, Vector2(35, -1),
-	80.0, Vector2(40, 1),
-	140.0, Vector2(60, 1),
-	160.0, Vector2(30, 1),
-	50.0, Vector2(30, -1),
-	320.0, Vector2(70, 1),
-	160.0, Vector2(45, 1),
-	100.0,
-]
+const USUAL := "harbor_loop"
+## By race id. Number: straight length. Vector2(radius, turn): corner in quarter turns, positive right.
+## The first 90 m and the last 55 m are straight, because the start stands there.
+const ALL := {
+	"harbor_loop": {"name": "Harbor Loop", "layout": [
+		320.0, Vector2(50, 1),
+		60.0, Vector2(35, -1),
+		80.0, Vector2(40, 1),
+		140.0, Vector2(60, 1),
+		160.0, Vector2(30, 1),
+		50.0, Vector2(30, -1),
+		320.0, Vector2(70, 1),
+		160.0, Vector2(45, 1),
+		100.0,
+	]},
+	# Fast: wide bends between towers.
+	"skyline_ring": {"name": "Skyline Ring", "layout": [
+		330.0, Vector2(90, 1),
+		120.0, Vector2(110, 0.5),
+		150.0, Vector2(110, 0.5),
+		32.157, Vector2(80, 0.5),
+		90.0, Vector2(80, -0.5),
+		120.0, Vector2(75, 1),
+		150.563, Vector2(90, 1),
+		110.0,
+	]},
+	# Short and tight, between low houses.
+	"old_town": {"name": "Old Town", "layout": [
+		190.0, Vector2(28, 1),
+		95.0, Vector2(28, -1),
+		40.0, Vector2(28, 1),
+		70.0, Vector2(26, 1),
+		316.494, Vector2(26, -1),
+		50.0, Vector2(26, 1),
+		60.0, Vector2(28, 1),
+		205.0, Vector2(32, 0.5),
+		35.0, Vector2(32, -0.5),
+		43.996, Vector2(30, 1),
+		95.0,
+	]},
+	# Long, with a bit of everything and a river on one side.
+	"riverside": {"name": "Riverside", "layout": [
+		400.0, Vector2(80, 1),
+		90.0, Vector2(45, -1),
+		120.0, Vector2(45, 1),
+		130.0, Vector2(70, 1),
+		150.0, Vector2(35, 1),
+		90.0, Vector2(35, -1),
+		60.0, Vector2(35, -1),
+		90.0, Vector2(35, 1),
+		351.716, Vector2(40, 0.5),
+		60.0, Vector2(60, 0.5),
+		303.431, Vector2(60, 1),
+		110.0,
+	]},
+}
 
 
 class Segment:
@@ -47,20 +92,24 @@ class Segment:
 		return origin + Vector2.from_angle(yaw + PI / 2) / curvature
 
 
+var id: String
+var name: String
 var length := 0.0
 var segments: Array[Segment] = []
 
 
-func _init() -> void:
+func _init(p_id := USUAL) -> void:
+	id = p_id if ALL.has(p_id) else USUAL
+	name = ALL[id].name
 	var at_pose := Vector3.ZERO
-	for piece: Variant in LAYOUT:
+	for piece: Variant in ALL[id].layout:
 		var s := Segment.new()
 		s.start = length
 		s.origin = Vector2(at_pose.x, at_pose.y)
 		s.yaw = at_pose.z
 		if piece is Vector2:
-			s.curvature = piece.y / piece.x
-			s.length = piece.x * PI / 2
+			s.curvature = signf(piece.y) / piece.x
+			s.length = piece.x * PI / 2 * absf(piece.y)
 		else:
 			s.length = piece
 		at_pose = s.pose(s.length)

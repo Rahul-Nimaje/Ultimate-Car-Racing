@@ -43,7 +43,8 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = true
 	get_tree().quit_on_go_back = false
-	race = Race.new(maxi(1, int(bridge.launch.laps)), maxi(1, int(bridge.launch.checkpointsPerLap)))
+	race = Race.new(maxi(1, int(bridge.launch.laps)), maxi(1, int(bridge.launch.checkpointsPerLap)),
+			str(bridge.launch.get("raceId", Track.USUAL)))
 	var spec: Dictionary = bridge.launch.car
 	if bridge.launch.get("online") is Dictionary:
 		_meet(bridge.launch.online)
@@ -439,9 +440,9 @@ func _show_result() -> void:
 		return
 	var saved := ConfigFile.new()
 	saved.load(BEST_FILE)
-	var best: int = saved.get_value("harbor_loop", "best_ms", 0)
+	var best: int = saved.get_value(race.track.id, "best_ms", 0)
 	if best == 0 or total < best:
-		saved.set_value("harbor_loop", "best_ms", total)
+		saved.set_value(race.track.id, "best_ms", total)
 		saved.save(BEST_FILE)
 		detail += "\nNew personal best"
 	else:

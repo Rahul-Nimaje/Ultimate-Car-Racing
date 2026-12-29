@@ -12,6 +12,7 @@ import '../services/game_backend.dart';
 import '../services/invites.dart';
 import '../services/models.dart';
 import '../services/race_service.dart';
+import '../services/tracks.dart';
 
 /// The room of a race between friends: waiting, then racing, then the standings.
 class LobbyScreen extends StatefulWidget {
@@ -271,6 +272,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
+          if (trackNames[lobby.raceId] case final name?)
+            Text(name, style: speedType(30)),
           const Text('Race code', style: TextStyle(color: Palette.muted)),
           FittedBox(
             fit: BoxFit.scaleDown,

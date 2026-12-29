@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'game_backend.dart';
 import 'models.dart';
+import 'tracks.dart';
 
 class SupabaseBackend implements GameBackend {
   SupabaseBackend(this._db,
@@ -132,8 +133,17 @@ class SupabaseBackend implements GameBackend {
 
   @override
   Future<List<RaceInfo>> races() => _guard(() async {
-        final rows = await _db.from('races').select().eq('is_active', true);
-        return rows.map(RaceInfo.fromJson).toList();
+        final rows = await _db
+            .from('races')
+            .select()
+            .eq('is_active', true)
+            .order('reward_coins', ascending: true)
+            .order('id', ascending: true);
+        // A newer server may offer maps that this version does not contain.
+        return rows
+            .map(RaceInfo.fromJson)
+            .where((r) => trackLayouts.containsKey(r.id))
+            .toList();
       });
 
   @override

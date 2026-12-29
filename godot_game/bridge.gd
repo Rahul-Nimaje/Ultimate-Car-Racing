@@ -17,6 +17,10 @@ var controls := CONTROLS.duplicate()
 
 func _init() -> void:
 	if not _android:
+		# On a computer: play.sh -- old_town
+		for word in OS.get_cmdline_user_args():
+			if Track.ALL.has(word):
+				launch = PRACTICE.merged({"raceId": word})
 		return
 	var data: Variant = JSON.parse_string(_android.getPayload())
 	if data is Dictionary and data.get("protocol") == PROTOCOL and data.get("car") is Dictionary:

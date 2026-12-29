@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services/controls.dart';
 import '../services/models.dart';
+import '../services/tracks.dart';
 import 'theme.dart';
 
 /// The selected car's paint, bright enough to use as light. Colours the whole interface.
@@ -21,6 +22,14 @@ Color lightOf(String paintHex) {
 
 /// Whether races are held by day. The pictures behind the screens follow it.
 final daytime = ValueNotifier<bool>(true);
+
+/// The map to race on and to show times of.
+final chosenMap = ValueNotifier<String>(trackNames.keys.first);
+
+/// The chosen one of [races], or the first when that is not on offer.
+RaceInfo? chosenOf(List<RaceInfo> races) =>
+    races.where((r) => r.id == chosenMap.value).firstOrNull ??
+    races.firstOrNull;
 
 /// A picture of the game world behind a screen, darkened where text sits.
 class Scene extends StatelessWidget {
@@ -349,7 +358,10 @@ class _Segments extends CustomPainter {
 /// Outline of the circuit with a light lapping it. The shape is LAYOUT in
 /// godot_game/core/track.gd: straights in metres, and 90 degree corners as (radius, side).
 class TrackMap extends StatefulWidget {
-  const TrackMap({super.key, this.stroke = 4});
+  const TrackMap(this.map, {super.key, this.stroke = 4});
+
+  /// Race id.
+  final String map;
   final double stroke;
 
   @override
@@ -383,43 +395,46 @@ class _TrackMapState extends State<TrackMap>
         child: ValueListenableBuilder(
           valueListenable: glow,
           builder: (context, color, _) => CustomPaint(
-              painter: _TrackPainter(_lap, color, widget.stroke),
+              painter: _TrackPainter(widget.map, _lap, color, widget.stroke),
               size: Size.infinite),
         ),
       );
 }
 
 class _TrackPainter extends CustomPainter {
-  _TrackPainter(this.lap, this.color, this.stroke) : super(repaint: lap);
-  final Animation<double> lap;
+  _TrackPainter(this.map, this.lap, this.color, this.stroke)
+      : super(repaint: lap);
+  final String map;
+
+  /// Where the light is, or null for the shape alone.
+  final Animation<double>? lap;
   final Color color;
   final double stroke;
 
-  static const List<(double, double, int)> _layout = [
-    (320, 50, 1), (60, 35, -1), (80, 40, 1), (140, 60, 1), (160, 30, 1), //
-    (50, 30, -1), (320, 70, 1), (160, 45, 1), (100, 0, 0),
-  ];
+  static final _shapes = <String, Path>{};
 
-  static final Path _shape = () {
+  static Path _shapeOf(List<(double, double, double)> layout) {
     final path = Path()..moveTo(0, 0);
     var at = Offset.zero;
     var heading = 0.0;
-    for (final (straight, radius, side) in _layout) {
+    for (final (straight, radius, turn) in layout) {
       at += Offset.fromDirection(heading, straight);
       path.lineTo(at.dx, at.dy);
-      if (side == 0) continue;
-      final next = heading + side * math.pi / 2;
-      at += Offset.fromDirection(heading, radius) +
-          Offset.fromDirection(next, radius);
-      path.arcToPoint(at, radius: Radius.circular(radius), clockwise: side > 0);
-      heading = next;
+      if (turn == 0) continue;
+      final inwards = turn.sign * math.pi / 2;
+      final middle = at + Offset.fromDirection(heading + inwards, radius);
+      heading += turn * math.pi / 2;
+      at = middle - Offset.fromDirection(heading + inwards, radius);
+      path.arcToPoint(at, radius: Radius.circular(radius), clockwise: turn > 0);
     }
     return path..close();
-  }();
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bounds = _shape.getBounds();
+    final shape = _shapes[map] ??=
+        _shapeOf(trackLayouts[map] ?? trackLayouts.values.first);
+    final bounds = shape.getBounds();
     final zoom = math.min((size.width - stroke * 3) / bounds.width,
         (size.height - stroke * 3) / bounds.height);
     final fit = Matrix4.identity()
@@ -427,16 +442,21 @@ class _TrackPainter extends CustomPainter {
       ..setEntry(1, 1, zoom)
       ..setEntry(0, 3, size.width / 2 - bounds.center.dx * zoom)
       ..setEntry(1, 3, size.height / 2 - bounds.center.dy * zoom);
-    final path = _shape.transform(fit.storage);
+    final path = shape.transform(fit.storage);
     final pen = Paint()
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round
       ..strokeWidth = stroke;
-    canvas.drawPath(path, pen..color = Palette.line.withValues(alpha: 0.30));
+    canvas.drawPath(
+        path,
+        pen
+          ..color = lap == null ? color : Palette.line.withValues(alpha: 0.30));
+    final lit = lap;
+    if (lit == null) return;
 
     final metric = path.computeMetrics().first;
-    final head = lap.value * metric.length;
+    final head = lit.value * metric.length;
     const pieces = 14;
     final tail = metric.length * 0.22 / pieces;
     for (var i = 0; i < pieces; i++) {
@@ -459,7 +479,59 @@ class _TrackPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TrackPainter old) =>
-      old.color != color || old.stroke != stroke;
+      old.map != map || old.color != color || old.stroke != stroke;
+}
+
+/// All maps as small shapes to choose from.
+class MapChoice extends StatelessWidget {
+  const MapChoice(this.races, {super.key});
+  final List<RaceInfo> races;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: chosenMap,
+        builder: (context, _, __) {
+          final now = chosenOf(races)?.id;
+          return Row(
+            children: [
+              for (final race in races)
+                Expanded(
+                  child: Tooltip(
+                    message: race.name,
+                    child: Semantics(
+                      button: true,
+                      selected: race.id == now,
+                      child: InkWell(
+                        customBorder: const Slant(),
+                        onTap: () => chosenMap.value = race.id,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          height: 48,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 5),
+                          decoration: ShapeDecoration(
+                            color: race.id == now
+                                ? Palette.line
+                                : Palette.night.withValues(alpha: 0.6),
+                            shape: const Slant(),
+                          ),
+                          child: CustomPaint(
+                            size: Size.infinite,
+                            painter: _TrackPainter(
+                                race.id,
+                                null,
+                                race.id == now ? Palette.night : Palette.muted,
+                                2.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
 }
 
 /// Level number inside a ring that fills towards the next level.

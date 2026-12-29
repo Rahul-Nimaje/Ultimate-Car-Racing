@@ -1,11 +1,32 @@
 class_name City
 extends Node3D
-## Builds the Harbor Loop at night from the track shape. Visual only: Racer enforces the barriers.
+## Builds the city round a track from its shape. Visual only: Racer enforces the barriers.
 
 const EDGE := Track.HALF_WIDTH
 const SODIUM := Color(1.0, 0.66, 0.28)
+## What stands along each track, in metres from the start; everything lies beside a straight.
+## homes: from, to, side (1 is right). park: from, to, always on the right. river: from, to, always on the left.
+## floors: fewest and most above the shops. facades: more often listed, more often built.
+const PLACES := {
+	"harbor_loop": {"homes": [Vector3(1206, 1504, -1), Vector3(664, 790, 1), Vector3(664, 790, -1), Vector3(1632, 1776, -1)],
+		"park": Vector2(1206, 1504), "park_name": "HARBOR PARK", "mall": 150.0, "mall_name": "HARBOR MALL",
+		"floors": Vector2i(3, 13), "facades": ["stone", "018A", "stone", "009", "stone", "020A", "017"]},
+	"skyline_ring": {"homes": [Vector3(1412, 1540, -1)],
+		"park": Vector2(686, 820), "park_name": "SKYLINE GARDENS", "mall": 150.0, "mall_name": "SKYLINE MALL",
+		"floors": Vector2i(9, 26), "facades": ["017", "009", "017", "018A", "009"]},
+	"old_town": {"homes": [Vector3(580, 874, -1), Vector3(1132, 1316, -1), Vector3(1132, 1316, 1), Vector3(244, 320, -1)],
+		"park": Vector2(590, 864), "park_name": "OLD TOWN GREEN", "mall": 130.0, "mall_name": "MARKET HALL",
+		"floors": Vector2i(1, 4), "facades": ["stone", "018A", "stone", "020A"]},
+	"riverside": {"homes": [Vector3(2230, 2508, -1), Vector3(888, 998, -1), Vector3(1130, 1256, -1)],
+		"park": Vector2(2226, 2512), "park_name": "RIVERSIDE PARK", "mall": 210.0, "mall_name": "RIVERSIDE MALL",
+		"river": Vector2(1734, 2072),
+		"floors": Vector2i(2, 10), "facades": ["stone", "009", "020A", "018A", "017"]},
+}
 
 var _track: Track
+var _place: Dictionary
+var _middle: Vector2  ## Of the track, and half its size.
+var _half: Vector2
 var _gates: Array[StandardMaterial3D] = []
 var _random := RandomNumberGenerator.new()
 var _heads := PackedVector3Array()
@@ -24,6 +45,12 @@ var _road_mat := ShaderMaterial.new()
 
 func _init(race: Race) -> void:
 	_track = race.track
+	_place = PLACES[_track.id]
+	var bounds := Rect2(_track.point(0), Vector2.ZERO)
+	for k in ceili(_track.length / 8):
+		bounds = bounds.expand(_track.point(k * 8.0))
+	_middle = bounds.get_center()
+	_half = bounds.size / 2
 	_random.seed = 7
 	_sky()
 	_ground()
@@ -31,6 +58,8 @@ func _init(race: Race) -> void:
 	_barriers()
 	_lamps()
 	_park()
+	if _place.has("river"):
+		_river()
 	_homes()
 	_buildings()
 	_spectators()
@@ -169,7 +198,7 @@ func _sky() -> void:
 	if Mood.now.dome:
 		night.set_shader_parameter("photo", load(Mood.now.dome))
 		night.set_shader_parameter("turn", -0.12)
-	MeshKit.add(self, dome, night, Vector3(210, 0, 190))
+	MeshKit.add(self, dome, night, Vector3(_middle.x, 0, _middle.y))
 
 	var moon := DirectionalLight3D.new()
 	moon.rotation = Mood.now.sun
@@ -185,7 +214,7 @@ func _sky() -> void:
 func _ground() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(2600, 2600)
-	MeshKit.add(self, plane, MeshKit.material(Color(0.03, 0.032, 0.04).lerp(Color(0.17, 0.17, 0.17), Mood.now.daylight), 0.95), Vector3(210, -0.08, 190))
+	MeshKit.add(self, plane, MeshKit.material(Color(0.03, 0.032, 0.04).lerp(Color(0.17, 0.17, 0.17), Mood.now.daylight), 0.95), Vector3(_middle.x, -0.08, _middle.y))
 
 
 ## Strip following the track between two (offset, height) edges. UV holds (offset, distance).
@@ -320,10 +349,6 @@ func _plant(spots: Array[Transform3D]) -> void:
 			MeshKit.instances(self, ModelKit.mesh("trees", ["TreeA", "TreeB"][kind]), null, group.slice(i, i + 8))
 
 
-const HOME_STREETS := [Vector3(1206, 1504, -1), Vector3(664, 790, 1), Vector3(664, 790, -1), Vector3(1632, 1776, -1)]  ## From, to, side.
-const PARK := Vector2(1206, 1504)  ## Faces the first street of homes.
-
-
 func _homes() -> void:
 	var styles := [
 		["HouseA", {"Wall": "Brick", "Roof": "Slate"}], ["HouseB", {"Wall": "Stucco", "Roof": "Clay"}],
@@ -335,7 +360,7 @@ func _homes() -> void:
 		meshes.append(ModelKit.flat(style[0], style[1]))
 	var last := -1
 	var porches: Array[Transform3D] = []
-	for street: Vector3 in HOME_STREETS:
+	for street: Vector3 in _place.homes:
 		var side := street.z
 		_patch(street.x - 3, street.y + 3, side * (EDGE + 5), side * (EDGE + 32), 0.10, ModelKit.material("Grass"))
 		var plots: Array = styles.map(func(_x: Array) -> Array[Transform3D]: return [] as Array[Transform3D])
@@ -378,13 +403,17 @@ func _homes() -> void:
 
 
 func _park() -> void:
+	var park: Vector2 = _place.park
 	var near := EDGE + 5.0
 	var far := near + 72
-	var middle := (PARK.x + PARK.y) / 2
-	_patch(PARK.x - 4, PARK.y + 4, near, far, 0.10, ModelKit.material("Grass"))
+	var links: Array[float] = [park.x + 20, (park.x + park.y) / 2 - 1.6, park.y - 20]
+	if park.y - park.x > 200:
+		links.append_array([park.x + 85, park.y - 85])
+	var middle := (park.x + park.y) / 2
+	_patch(park.x - 4, park.y + 4, near, far, 0.10, ModelKit.material("Grass"))
 	# A path along the road, one at the back, and links between them.
-	var paths: Array[Rect2] = [Rect2(PARK.x, near + 9, PARK.y - PARK.x, 3.2), Rect2(PARK.x, near + 48, PARK.y - PARK.x, 3.2)]
-	for s: float in [PARK.x + 20, PARK.x + 85, middle - 1.6, PARK.y - 85, PARK.y - 20]:
+	var paths: Array[Rect2] = [Rect2(park.x, near + 9, park.y - park.x, 3.2), Rect2(park.x, near + 48, park.y - park.x, 3.2)]
+	for s in links:
 		paths.append(Rect2(s, near, 3.2, 50))
 	for i in paths.size():
 		var r := paths[i]
@@ -417,8 +446,8 @@ func _park() -> void:
 	var pools: Array[Transform3D] = []
 	var benches: Array[Transform3D] = []
 	for row: float in [near + 13.4, near + 47]:
-		for k in 19:
-			var s := PARK.x + 8 + k * 15.7
+		for k in int((park.y - park.x - 8) / 15.7) + 1:
+			var s := park.x + 8 + k * 15.7
 			posts.append(_beside(s, row, 1.8))
 			globes.append(_beside(s, row, 3.65))
 			pools.append(_beside(s, row, 0.16))
@@ -455,29 +484,18 @@ func _park() -> void:
 	MeshKit.instances(self, cube, ModelKit.material("Wood"), slats)
 	MeshKit.instances(self, cube, ModelKit.material("Metal"), legs)
 
-	# Iron railing along the pavement, open at the middle gate.
-	var rails: Array[Transform3D] = []
-	for k in int((PARK.y - PARK.x) / 3):
-		var s := PARK.x + 1.5 + k * 3
-		if absf(s - middle) < 5:
-			continue
-		var at := _beside(s, near + 0.3, 0.1)
-		for y: float in [0.25, 1.05]:
-			rails.append(at * Transform3D(Basis.from_scale(Vector3(3, 0.04, 0.04)), Vector3(0, y, 0)))
-		for n in 8:
-			rails.append(at * Transform3D(Basis.from_scale(Vector3(0.025, 1.2, 0.025)), Vector3(-1.5 + n * 0.375, 0.6, 0)))
-	MeshKit.spread(self, cube, ModelKit.material("Metal"), rails, PackedColorArray(), 160)
+	_railing(park, near + 0.3, middle)
 	for x: float in [-4.6, 4.6]:
 		MeshKit.add(self, MeshKit.box(Vector3(0.8, 3.6, 0.8)), ModelKit.material("Brick"), _beside(middle + x, near + 0.4, 1.8).origin)
 		MeshKit.add(self, MeshKit.box(Vector3(1.05, 0.2, 1.05)), ModelKit.material("Stone"), _beside(middle + x, near + 0.4, 3.7).origin)
 	var beam := _beside(middle, near + 0.4, 4.0)
 	MeshKit.add(self, MeshKit.box(Vector3(10, 0.75, 0.2)), ModelKit.material("Metal"), beam.origin, beam.basis.get_euler())
 	var name_at := _beside(middle, near + 0.2, 4.0)
-	_sign("HARBOR PARK", name_at.origin, name_at.basis.get_euler().y, 0.0075, 0)
+	_sign(_place.park_name, name_at.origin, name_at.basis.get_euler().y, 0.0075, 0)
 
 	# People along the railing, at the gate and round the pond.
-	var at_rail := PARK.x + 8
-	while at_rail < PARK.y - 6:
+	var at_rail := park.x + 8
+	while at_rail < park.y - 6:
 		for k in _random.randi_range(1, 4):
 			crowd.stand(_beside(at_rail + k * 0.85, near + _random.randf_range(0.9, 2.2), 0.1), at_rail)
 		at_rail += _random.randf_range(7, 15)
@@ -486,9 +504,9 @@ func _park() -> void:
 
 	var trees: Array[Transform3D] = []
 	var tries := 0
-	while trees.size() < 78 and tries < 2000:
+	while trees.size() < int(78 * minf((park.y - park.x) / 298, 1)) and tries < 2000:
 		tries += 1
-		var spot := Vector2(_random.randf_range(PARK.x + 3, PARK.y - 3), _random.randf_range(near + 3, far - 3))
+		var spot := Vector2(_random.randf_range(park.x + 3, park.y - 3), _random.randf_range(near + 3, far - 3))
 		var clear := spot.distance_to(Vector2(middle, near + 29)) > 19
 		for r in paths:
 			clear = clear and not r.grow(2.2).has_point(spot)
@@ -498,6 +516,50 @@ func _park() -> void:
 			trees.append(_beside(spot.x, spot.y, 0.1))
 	# Neighbours along the road end up in the same group.
 	trees.sort_custom(func(a: Transform3D, b: Transform3D) -> bool: return a.origin.x < b.origin.x)
+	_plant(trees)
+
+
+## Iron railing from `along.x` to `along.y`, open around `gate`.
+func _railing(along: Vector2, offset: float, gate := -INF) -> void:
+	var rails: Array[Transform3D] = []
+	for k in int((along.y - along.x) / 3):
+		var s := along.x + 1.5 + k * 3
+		if absf(s - gate) < 5:
+			continue
+		var at := _beside(s, offset, 0.1)
+		for y: float in [0.25, 1.05]:
+			rails.append(at * Transform3D(Basis.from_scale(Vector3(3, 0.04, 0.04)), Vector3(0, y, 0)))
+		for n in 8:
+			rails.append(at * Transform3D(Basis.from_scale(Vector3(0.025, 1.2, 0.025)), Vector3(-1.5 + n * 0.375, 0.6, 0)))
+	MeshKit.spread(self, MeshKit.box(Vector3.ONE), ModelKit.material("Metal"), rails, PackedColorArray(), 160)
+
+
+## Water behind a railing, with people on the promenade and trees on the far bank.
+func _river() -> void:
+	var from: float = _place.river.x
+	var to: float = _place.river.y
+	var near := EDGE + 8.0
+	var bank := near + 95
+	_patch(from, to, -near, -bank, 0.04, MeshKit.material(Color(0.012, 0.03, 0.045).lerp(Color(0.05, 0.12, 0.15), Mood.now.daylight), 0.06, 0.3))
+	_patch(from, to, -bank, -bank - 22, 0.10, ModelKit.material("Grass"))
+	# Stone edge, so that the water lies below the pavement.
+	var edges: Array[Transform3D] = []
+	for offset: float in [near, bank]:
+		edges.append(_beside((from + to) / 2, -offset, 0.12) * Transform3D(Basis.from_scale(Vector3(to - from, 0.3, 0.7)), Vector3.ZERO))
+	for s: float in [from, to]:
+		edges.append(_beside(s, -(near + bank) / 2, 0.12) * Transform3D(Basis.from_scale(Vector3(0.7, 0.3, bank - near)), Vector3.ZERO))
+	MeshKit.instances(self, MeshKit.box(Vector3.ONE), ModelKit.material("Stone"), edges)
+	_railing(_place.river, -(near - 0.5))
+	var s := from + 6
+	while s < to - 6:
+		for k in _random.randi_range(1, 4):
+			crowd.stand(_beside(s + k * 0.85, -(near - _random.randf_range(1.2, 2.4)), 0.12), s)
+		s += _random.randf_range(9, 18)
+	var trees: Array[Transform3D] = []
+	s = from + 6
+	while s < to - 5:
+		trees.append(_beside(s, -(bank + _random.randf_range(5, 17)), 0.1))
+		s += _random.randf_range(6, 10)
 	_plant(trees)
 
 
@@ -551,10 +613,8 @@ const FACADES := {
 	"stone": {"bay": Vector2(3.2, 4.0), "bays": Vector2(1, 1), "shift": Vector2(0, 0), "glow": 1.15},
 	"012": {"bay": Vector2(3.0, 3.4), "bays": Vector2(32, 32), "shift": Vector2(0.4, 0), "glow": 1.8},
 }
-const NEAR_FACADES := ["stone", "018A", "stone", "009", "stone", "020A", "017"]
 const SHOP_HEIGHT := 4.4
 const MALL_FLOORS := 3
-const MALL_AT := 150.0  ## Distance along the track.
 const SHOP_NAMES := ["CAFE NOVA", "NIGHT MARKET", "SOLE STUDIO", "PIXEL PHONES", "NOODLE BAR", "HARBOR BOOKS",
 	"THE CORNER DELI", "URBAN GEAR", "BLOOM FLOWERS", "24H PHARMACY", "VINYL ROOM", "GRILL HOUSE"]
 
@@ -613,20 +673,20 @@ func _buildings() -> void:
 	# The mall goes first; everything else is built around it.
 	var mall := Vector3(75, SHOP_HEIGHT * MALL_FLOORS + 3.4, 24)
 	var mall_out := EDGE + 9 + mall.z / 2
-	var mall_yaw := _track.at(MALL_AT).z
-	if put.call("mall", _track.point(MALL_AT, -mall_out), mall_yaw, mall):
-		var front := _track.point(MALL_AT, -(mall_out - mall.z / 2 - 1.3))
-		_sign("HARBOR MALL", Vector3(front.x, SHOP_HEIGHT * MALL_FLOORS + 1.9, front.y), -mall_yaw, 0.03, 0)
+	var mall_yaw := _track.at(_place.mall).z
+	if put.call("mall", _track.point(_place.mall, -mall_out), mall_yaw, mall):
+		var front := _track.point(_place.mall, -(mall_out - mall.z / 2 - 1.3))
+		_sign(_place.mall_name, Vector3(front.x, SHOP_HEIGHT * MALL_FLOORS + 1.9, front.y), -mall_yaw, 0.03, 0)
 
 	var shop := 0
 	for side: float in [-1.0, 1.0]:
 		var s := 0.0
 		while s < _track.length:
-			var facade: String = NEAR_FACADES[_random.randi() % NEAR_FACADES.size()]
+			var facade: String = _place.facades[_random.randi() % _place.facades.size()]
 			var bay: Vector2 = FACADES[facade].bay
 			# Whole windows and floors only, so nothing is cut off at a corner.
 			var size := Vector3(bay.x * _random.randi_range(5, 8),
-					SHOP_HEIGHT + bay.y * _random.randi_range(3, 13), bay.x * _random.randi_range(4, 6))
+					SHOP_HEIGHT + bay.y * _random.randi_range(_place.floors.x, _place.floors.y), bay.x * _random.randi_range(4, 6))
 			var out := EDGE + 8 + size.z / 2
 			if _track.curvature(s) != 0.0 or _track.curvature(s + size.x / 2) != 0.0:
 				out += 8
@@ -645,7 +705,7 @@ func _buildings() -> void:
 	for ring in 110:
 		var a := ring * TAU / 110
 		var tall := Vector3(3.0 * _random.randi_range(8, 14), 3.4 * _random.randi_range(12, 42), 3.0 * _random.randi_range(8, 14))
-		put.call("012", Vector2(215, 190) + Vector2.from_angle(a) * Vector2(_random.randf_range(440, 700), _random.randf_range(330, 560)), 0.0, tall)
+		put.call("012", _middle + Vector2.from_angle(a) * Vector2(_half.x + _random.randf_range(105, 365), _half.y + _random.randf_range(138, 368)), 0.0, tall)
 
 	var cube := MeshKit.box(Vector3.ONE)
 	for facade: String in boxes:

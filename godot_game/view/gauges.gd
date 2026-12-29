@@ -139,7 +139,7 @@ func _draw_screen() -> void:
 	_board.draw_polyline(PackedVector2Array([at + Vector2(-16 * side, 26), at + Vector2(-16 * side, -8), at + Vector2(16 * side, -8)]), LINE, 9, true)
 	_board.draw_colored_polygon(PackedVector2Array([at + Vector2(14 * side, -24), at + Vector2(34 * side, -8), at + Vector2(14 * side, 8)]), LINE)
 	_write("%d m" % (roundi(turn.x / 10) * 10), at + Vector2(0, 66), 30, LINE)
-	_write("HARBOR LOOP", at + Vector2(0, 100), 14, DIM, true, plain)
+	_write(_race.track.name.to_upper(), at + Vector2(0, 100), 14, DIM, true, plain)
 	_write("NAV", at + Vector2(0, 176), 22, AMBER)
 
 

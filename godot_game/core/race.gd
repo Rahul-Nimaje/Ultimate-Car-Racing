@@ -8,7 +8,7 @@ const DT := 1.0 / 120.0
 const COUNTDOWN := 3.0
 const GRID_GAP := 4.0  ## Metres between the middles of two cars at the start.
 
-var track := Track.new()
+var track: Track
 var laps: int
 var per_lap: int
 var racers: Array[Racer] = []
@@ -19,7 +19,8 @@ var leftover := 0.0  ## Unsimulated time, for smooth drawing.
 var _tick := 0
 
 
-func _init(p_laps := 2, p_per_lap := 8) -> void:
+func _init(p_laps := 2, p_per_lap := 8, map := Track.USUAL) -> void:
+	track = Track.new(map)
 	laps = p_laps
 	per_lap = p_per_lap
 

@@ -4,25 +4,36 @@ import '../core/loader.dart';
 import '../core/services.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
+import '../services/game_backend.dart';
 import '../services/models.dart';
 
-/// Best times on the circuit, with each gap to the fastest drawn to scale.
+/// Best times on the chosen map, with each gap to the fastest drawn to scale.
 class LeaderboardTab extends StatelessWidget {
   const LeaderboardTab({super.key});
 
   @override
   Widget build(BuildContext context) {
     final backend = Services.of(context).backend;
-    return Loader<(RaceInfo?, List<LeaderboardRow>)>(
+    return ValueListenableBuilder(
+      valueListenable: chosenMap,
+      builder: (context, map, _) => _board(backend, map),
+    );
+  }
+
+  Widget _board(GameBackend backend, String map) {
+    return Loader<(List<RaceInfo>, RaceInfo?, List<LeaderboardRow>)>(
+      key: ValueKey(map),
       load: () async {
-        final race = (await backend.races()).firstOrNull;
+        final races = await backend.races();
+        final race = chosenOf(races);
         return (
+          races,
           race,
           race == null ? <LeaderboardRow>[] : await backend.leaderboard(race.id)
         );
       },
       builder: (context, data, _) {
-        final (race, rows) = data;
+        final (races, race, rows) = data;
         final worst = rows.isEmpty ? 0 : rows.last.bestMs - rows.first.bestMs;
         return Panes(
           leftShare: 42,
@@ -30,11 +41,13 @@ class LeaderboardTab extends StatelessWidget {
           left: Column(
             children: [
               Heading(race?.name ?? 'Best times'),
-              const Padding(
-                padding: EdgeInsets.all(14),
-                child:
-                    AspectRatio(aspectRatio: 1.35, child: TrackMap(stroke: 6)),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: AspectRatio(
+                    aspectRatio: 1.35,
+                    child: TrackMap(race?.id ?? map, stroke: 6)),
               ),
+              if (races.length > 1) MapChoice(races),
             ],
           ),
           right: Column(

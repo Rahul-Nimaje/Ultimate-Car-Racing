@@ -9,7 +9,7 @@ import '../services/race_service.dart';
       RaceAbandoned() => (
           'Race abandoned',
           null,
-          'Finish both laps to earn a reward.'
+          'Finish every lap to earn a reward.'
         ),
       RaceQueued(:final totalMs) => (
           'Finished',
@@ -29,8 +29,11 @@ import '../services/race_service.dart';
     };
 
 class ResultScreen extends StatelessWidget {
-  const ResultScreen({super.key, required this.report});
+  const ResultScreen({super.key, required this.report, required this.map});
   final RaceReport report;
+
+  /// Race id.
+  final String map;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +71,7 @@ class ResultScreen extends StatelessWidget {
                   child: Row(
                     spacing: 16,
                     children: [
-                      const SizedBox(width: 84, height: 62, child: TrackMap()),
+                      SizedBox(width: 84, height: 62, child: TrackMap(map)),
                       Expanded(
                           child: Text(detail,
                               style: const TextStyle(fontSize: 17))),

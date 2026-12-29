@@ -48,7 +48,7 @@ class _RaceTabState extends State<RaceTab> {
       await Navigator.push(
           context,
           MaterialPageRoute<void>(
-              builder: (_) => ResultScreen(report: report)));
+              builder: (_) => ResultScreen(report: report, map: race.id)));
     });
     await reload();
     if (mounted) setState(() => _busy = false);
@@ -74,12 +74,13 @@ class _RaceTabState extends State<RaceTab> {
                       : _Hero(
                           name: garage.carOf(owned).name,
                           paintHex: owned.paintHex),
-                  right: Column(
-                    spacing: 12,
-                    children: [
-                      for (final race in races)
-                        _ticket(race, garage.player.username, reload),
-                    ],
+                  right: ValueListenableBuilder(
+                    valueListenable: chosenMap,
+                    builder: (context, _, __) => switch (chosenOf(races)) {
+                      final race? =>
+                        _ticket(race, races, garage.player.username, reload),
+                      null => const SizedBox(),
+                    },
                   ),
                 ),
               ),
@@ -88,16 +89,17 @@ class _RaceTabState extends State<RaceTab> {
         },
       );
 
-  Widget _ticket(RaceInfo race, String racer, Future<void> Function() reload) =>
+  Widget _ticket(RaceInfo race, List<RaceInfo> races, String racer,
+          Future<void> Function() reload) =>
       Glass(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
+          spacing: 8,
           children: [
             Row(
               spacing: 16,
               children: [
-                const SizedBox(width: 88, height: 72, child: TrackMap()),
+                SizedBox(width: 88, height: 72, child: TrackMap(race.id)),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,6 +117,7 @@ class _RaceTabState extends State<RaceTab> {
                 ),
               ],
             ),
+            if (races.length > 1) MapChoice(races),
             const LookChoice(),
             Row(
               spacing: 6,

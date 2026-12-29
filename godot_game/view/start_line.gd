@@ -21,6 +21,7 @@ var _finish: MeshInstance3D
 
 ## All prints on one sheet.
 class Sheet extends FanSigns.Sheet:
+	var place := ""
 	func _draw() -> void:
 		var font: Font = Hud.RACING
 		draw_rect(Rect2(Vector2.ZERO, SHEET), CREAM)
@@ -37,7 +38,7 @@ class Sheet extends FanSigns.Sheet:
 		draw_rect(Rect2(0, 746, 2048, 22), GOLD)
 		_line(font, "ULTIMATE STREET RACING", Rect2(60, 544, 1928, 192), CREAM)
 		var cheer := "GO %s!" % racer if racer else "FULL THROTTLE"
-		var prints := [["HARBOR LOOP GRAND PRIX", RED, CREAM], [cheer, GOLD, DARK], ["ULTIMATE STREET RACING", DARK, GOLD], ["NOVA TYRES", BLUE, CREAM]]
+		var prints := [["%s GRAND PRIX" % place, RED, CREAM], [cheer, GOLD, DARK], ["ULTIMATE STREET RACING", DARK, GOLD], ["NOVA TYRES", BLUE, CREAM]]
 		for i in 4:
 			var cell := Rect2((i % 2) * 1024, 768 + (i / 2) * 128, 1024, 128)
 			draw_rect(cell, prints[i][1])
@@ -46,7 +47,7 @@ class Sheet extends FanSigns.Sheet:
 			var cell := Rect2(i * 1024, 1024, 1024, 256)
 			draw_rect(cell, [RED, BLUE][i])
 			draw_rect(Rect2(cell.position, Vector2(90, 256)), GOLD)
-			_line(font, ["HARBOR LOOP", "RACE DAY"][i], Rect2(cell.position + Vector2(120, 20), Vector2(870, 216)), CREAM)
+			_line(font, [place, "RACE DAY"][i], Rect2(cell.position + Vector2(120, 20), Vector2(870, 216)), CREAM)
 
 
 ## True for a place on the road, in metres from the line, that belongs to the start.
@@ -79,6 +80,7 @@ func _init(track: Track, racer: String) -> void:
 	paper.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var sheet := Sheet.new()
 	sheet.racer = racer.to_upper()
+	sheet.place = track.name.to_upper()
 	paper.add_child(sheet)
 	add_child(paper)
 	var cloth := ShaderMaterial.new()

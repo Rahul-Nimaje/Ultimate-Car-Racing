@@ -80,7 +80,8 @@ void main() {
     await a.backend.setPaint(cars.owned.first.id, '#1B998B');
     if (skipEmail) {
       expect((await a.backend.garage()).owned.first.paintHex, '#1B998B');
-      markTestSkipped('registering needs a server that takes made-up addresses');
+      markTestSkipped(
+          'registering needs a server that takes made-up addresses');
       return;
     }
     final mail = '${name('gus')}@test.local';

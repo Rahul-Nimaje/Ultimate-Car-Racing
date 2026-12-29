@@ -11,6 +11,13 @@ touch=$!
 "$godot" --headless --fixed-fps 60 --script res://tests/play_test.gd
 wait "$core"
 wait "$touch"
+# Every map.
+waiting=()
+for map in harbor_loop old_town skyline_ring riverside; do
+  "$godot" --headless --script res://tests/maps_test.gd -- "$map" &
+  waiting+=($!)
+done
+for one in "${waiting[@]}"; do wait "$one"; done
 # Every way to steer, on a quick phone and on a slow one.
 for fps in 60 15; do
   waiting=()

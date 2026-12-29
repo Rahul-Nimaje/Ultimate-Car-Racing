@@ -67,8 +67,18 @@ class DemoBackend implements GameBackend {
         price: 300,
         gripPct: 3),
   ];
-  static const _race = RaceInfo(
-      id: 'harbor_loop', name: 'Harbor Loop', laps: 2, coins: 250, xp: 60);
+  static const _races = [
+    RaceInfo(
+        id: 'harbor_loop', name: 'Harbor Loop', laps: 2, coins: 250, xp: 60),
+    RaceInfo(id: 'old_town', name: 'Old Town', laps: 2, coins: 275, xp: 65),
+    RaceInfo(
+        id: 'skyline_ring', name: 'Skyline Ring', laps: 3, coins: 300, xp: 70),
+    RaceInfo(id: 'riverside', name: 'Riverside', laps: 2, coins: 350, xp: 85),
+  ];
+  static RaceInfo _raceOf(String id) => _races.firstWhere((r) => r.id == id);
+
+  /// Race id by session.
+  final _raced = <String, String>{};
 
   void _online() {
     if (offline) throw const OfflineException();
@@ -189,16 +199,18 @@ class DemoBackend implements GameBackend {
   }
 
   @override
-  Future<List<RaceInfo>> races() async => [_race];
+  Future<List<RaceInfo>> races() async => _races;
 
   @override
   Future<Json> startRace(String raceId) async {
     _online();
+    final session = 's${++_sessions}';
+    _raced[session] = raceId;
     return {
       'protocol': 1,
-      'sessionId': 's${++_sessions}',
+      'sessionId': session,
       'raceId': raceId,
-      'laps': _race.laps,
+      'laps': _raceOf(raceId).laps,
       'checkpointsPerLap': 8,
       'car': await _loadout(),
     };
@@ -225,16 +237,19 @@ class DemoBackend implements GameBackend {
       room.players[this]?.time(sessionId, splitsMs.last);
     }
     return _paid.putIfAbsent(sessionId, () {
-      coins += _race.coins;
-      xp += _race.xp;
+      final race = _raceOf(_raced[sessionId] ??
+          rooms[sessionId.split('-').first]?.raceId ??
+          _races.first.id);
+      coins += race.coins;
+      xp += race.xp;
       _history.insert(
           0,
           PastRace(
-              raceId: _race.id,
+              raceId: race.id,
               totalMs: splitsMs.last,
-              coins: _race.coins,
+              coins: race.coins,
               at: DateTime.now()));
-      return SubmitOutcome(accepted: true, coins: _race.coins, xp: _race.xp);
+      return SubmitOutcome(accepted: true, coins: race.coins, xp: race.xp);
     });
   }
 
@@ -315,7 +330,8 @@ class DemoBackend implements GameBackend {
     final times = [
       ('nightshift', 139214, false),
       ('kerb_hopper', 151730, false),
-      for (final h in _history.take(1)) (_username, h.totalMs, true),
+      for (final h in _history.where((h) => h.raceId == raceId).take(1))
+        (_username, h.totalMs, true),
     ]..sort((a, b) => a.$2.compareTo(b.$2));
     return [
       for (final (i, t) in times.indexed)
@@ -374,7 +390,7 @@ class DemoRoom {
               'protocol': 1,
               'sessionId': seat.session,
               'raceId': raceId,
-              'laps': 2,
+              'laps': DemoBackend._raceOf(raceId).laps,
               'checkpointsPerLap': 8,
               'car': seat.car,
             },
@@ -390,7 +406,9 @@ class DemoRaceEngine implements RaceEngine {
   @override
   Future<RaceOutcome?> run(Json launch) async => RaceOutcome(
         sessionId: launch['sessionId'] as String,
-        splitsMs: [for (var i = 1; i <= 16; i++) i * 9350],
+        splitsMs: [
+          for (var i = 1; i <= (launch['laps'] as int) * 8; i++) i * 9350
+        ],
       );
 
   @override

@@ -6,6 +6,7 @@ import '../core/services.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
 import '../services/models.dart';
+import '../services/tracks.dart';
 import 'settings_screen.dart';
 
 class ProfileTab extends StatelessWidget {
@@ -20,7 +21,10 @@ class ProfileTab extends StatelessWidget {
         final (player, history) = data;
         final best = history.isEmpty
             ? null
-            : history.map((r) => r.totalMs).reduce((a, b) => a < b ? a : b);
+            : history
+                .where((r) => r.raceId == history.first.raceId)
+                .map((r) => r.totalMs)
+                .reduce((a, b) => a < b ? a : b);
         return Panes(
           leftShare: 46,
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
@@ -46,7 +50,9 @@ class ProfileTab extends StatelessWidget {
                           _fact('Experience', '${player.xp} XP'),
                           _fact('Races finished', '${player.racesFinished}'),
                           if (best != null)
-                            _fact('Best time', formatRaceTime(best)),
+                            _fact(
+                                'Best on ${trackNames[history.first.raceId] ?? 'this map'}',
+                                formatRaceTime(best)),
                         ],
                       ),
                     ),
@@ -121,8 +127,8 @@ class ProfileTab extends StatelessWidget {
                                       Text(formatRaceTime(race.totalMs),
                                           style: speedType(26)),
                                       Text(
-                                          MaterialLocalizations.of(context)
-                                              .formatMediumDate(race.at),
+                                          '${trackNames[race.raceId] ?? race.raceId}, '
+                                          '${MaterialLocalizations.of(context).formatMediumDate(race.at)}',
                                           style: const TextStyle(
                                               fontSize: 13,
                                               color: Palette.muted)),

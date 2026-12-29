@@ -33,6 +33,9 @@ Launch, produced by the `race-start` Edge Function and passed through unchanged:
  "car":{"carId":"vento_s","paintHex":"#D7263D","topSpeedKph":215,"accelerationMps2":6,"brakingMps2":9.5,"gripG":1}}
 ```
 
+`raceId` also picks the map: `harbor_loop`, `old_town`, `skyline_ring` or `riverside`. An unknown one is raced on Harbor Loop.
+To add a map, follow the note at the top of `godot_game/core/track.gd`. On a computer, `./play.sh -- riverside` races on that map.
+
 The app adds the player's settings: `"controls":{"steering":"wheel","sensitivity":1,"autoGas":false,"assist":true,"cheerName":true,"scene":"day"}`
 and `"racerName":"night_fox"` for the crowd to cheer. `scene` is `day` or `night`.
 `steering` is `buttons`, `swipe`, `wheel` or `tilt`.

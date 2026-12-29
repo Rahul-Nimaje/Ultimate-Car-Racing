@@ -13,6 +13,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     daytime.value = true;
+    chosenMap.value = 'harbor_loop';
   });
 
   Future<DemoBackend> signIn(WidgetTester tester, RaceEngine engine) async {
@@ -51,6 +52,40 @@ void main() {
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
     expect(find.text('Create an account'), findsOneWidget);
+  });
+
+  testWidgets('another map is raced, paid and has its own times',
+      (tester) async {
+    final backend = await signIn(tester, DemoRaceEngine());
+    await tester.ensureVisible(find.byTooltip('Skyline Ring'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Skyline Ring'));
+    await tester.pumpAndSettle();
+    expect(find.text('Skyline Ring'), findsOneWidget);
+    expect(find.text('3 laps, three rivals'), findsOneWidget);
+    await tester.ensureVisible(find.text('Start race'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start race'));
+    await tester.pumpAndSettle();
+    expect(find.text('3:44.400'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(backend.coins, 1300);
+    expect((await backend.history()).single.raceId, 'skyline_ring');
+
+    await tester.tap(find.text('Times'));
+    await tester.pumpAndSettle();
+    expect(find.text('Skyline Ring'), findsOneWidget);
+    expect(find.text('3:44.400'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Riverside'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Riverside'));
+    await tester.pumpAndSettle();
+    expect(find.text('Riverside'), findsOneWidget);
+    expect(find.text('3:44.400'), findsNothing);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Skyline Ring,'), findsOneWidget);
   });
 
   testWidgets('fit an upgrade and repaint', (tester) async {

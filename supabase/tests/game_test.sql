@@ -56,6 +56,27 @@ begin
   perform pg_temp.fails(format('select start_race(%L,%L)', a, 'harbor_loop'), 'RATE_LIMITED');
 end $$;
 
+-- Every map has its own laps, limit and best times
+begin;
+do $$
+declare b uuid := '00000000-0000-4000-8000-00000000000b'; c record; l jsonb; r jsonb;
+begin
+  assert (select count(*) from races where is_active) = 4, 'four maps';
+  for c in select * from races where id <> 'harbor_loop' loop
+    l := start_race(b, c.id);
+    assert l ->> 'raceId' = c.id and (l ->> 'laps')::int = c.laps, l::text;
+    update race_sessions set started_at = clock_timestamp() - interval '500 seconds' where id = (l ->> 'sessionId')::uuid;
+    r := submit_race(b, (l ->> 'sessionId')::uuid, pg_temp.splits(c.min_time_ms - 1, c.laps * 8));
+    assert r ->> 'reason' = 'IMPOSSIBLE_TIME', r::text;
+    l := start_race(b, c.id);
+    update race_sessions set started_at = clock_timestamp() - interval '500 seconds' where id = (l ->> 'sessionId')::uuid;
+    r := submit_race(b, (l ->> 'sessionId')::uuid, pg_temp.splits(480000, c.laps * 8));
+    assert (r ->> 'accepted')::bool and (r ->> 'coins')::int = c.reward_coins, r::text;
+    assert (select count(*) from get_leaderboard(c.id)) = 1, c.id || ' has its own times';
+  end loop;
+end $$;
+rollback;
+
 -- Economy
 do $$
 declare a uuid := '00000000-0000-4000-8000-00000000000a'; b uuid := '00000000-0000-4000-8000-00000000000b';
