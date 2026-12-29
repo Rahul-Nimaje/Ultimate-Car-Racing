@@ -1,4 +1,5 @@
 .env*
+!.env.example
 # Godot
 godot_game/.godot/
 tools/godot

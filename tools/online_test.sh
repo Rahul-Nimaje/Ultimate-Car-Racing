@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Guest login and friends races against a real Supabase, with three copies of the game racing each other.
-# Takes about four minutes. Needs a running `supabase start`, and:
-#   SUPABASE_URL=… SUPABASE_PUBLISHABLE_KEY=… tools/online_test.sh
+# Takes about four minutes and leaves test guests and results on the server in .env. To use the one of
+# tools/local_server.sh instead: ENV_FILE=.env.local tools/online_test.sh
 # FLUTTER is the command for Flutter, when it is not just "flutter".
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. tools/env.sh
+need SUPABASE_URL SUPABASE_PUBLISHABLE_KEY
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 server=("--dart-define=SUPABASE_URL=$SUPABASE_URL" "--dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY" "--dart-define=RACE_DIR=$work")
 (cd flutter_app && ${FLUTTER:-flutter} test test_server/server_test.dart "${server[@]}")

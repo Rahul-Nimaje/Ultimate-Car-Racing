@@ -25,12 +25,22 @@ The original plan named Unreal Engine 5. This project uses Godot 4.8 instead.
 ```bash
 supabase/tests/run.sh          # database rules, needs Docker
 godot_game/tests/run.sh        # driving, AI, and a full race through the touch pads
-cd supabase/functions && deno test
-cd flutter_app && flutter test
+(cd supabase/functions && deno test --allow-env)
+(cd flutter_app && flutter test)
 godot_game/tests/friends.py    # four copies of the game race each other; one loads late, one loses
                                # the connection, one leaves
 tools/online_test.sh           # guests, rooms and a race for three on a real Supabase; see its first lines
 ```
+
+Run them from the project folder. Without Deno or Flutter on the computer, Docker can run those two:
+
+```bash
+docker run --rm -v "$PWD/supabase/functions:/src:ro" -w /src denoland/deno:latest deno test --allow-env --no-lock
+docker run --rm -v "$PWD/flutter_app:/src:ro" ghcr.io/cirruslabs/flutter:stable sh -c 'cp -r /src /app && cd /app && flutter test'
+```
+
+"ObjectDB instances were leaked" and "resources still in use" after a passed game test are harmless; they only
+say that the test closed the game at once.
 
 ## Build the Android app
 
@@ -45,10 +55,12 @@ flutter build apk --release --dart-define=DEMO=true      # made-up account data,
 With a server on the internet, so that friends can join from any network (its first lines say what you need):
 
 ```bash
-tools/deploy_server.sh <ref>
-cd flutter_app
-flutter build apk --release --dart-define=SUPABASE_URL=https://<ref>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>
+cp .env.example .env           # then fill in SUPABASE_URL
+tools/deploy_server.sh         # also fills in the publishable key
+tools/build_apk.sh             # makes ultimate-racing.apk
 ```
+
+When starting Flutter yourself, add `--dart-define-from-file=../.env`.
 
 The script also sends the settings in `supabase/config.toml` and shows the changes first. Instead, you
 can switch on "Allow anonymous sign-ins" in the dashboard under Authentication. There, also add
@@ -57,7 +69,7 @@ can switch on "Allow anonymous sign-ins" in the dashboard under Authentication. 
 Only the publishable (anon) key belongs in the app. The service-role key stays in Supabase.
 
 To try guests and friends races on phones at home without a Supabase account, run `tools/local_server.sh` and
-build the app with the command it prints. The phones must be on the same WiFi as this computer. This server
+build the app with the command it prints; its settings go to `.env.local`. The phones must be on the same WiFi as this computer. This server
 is for testing only.
 
 ## Guests and races between friends
@@ -70,8 +82,8 @@ never return stay in the database until you delete them.
 
 **Rooms.** "Race friends" creates a room for 2 to 4 players and a link:
 `https://<ref>.supabase.co/functions/v1/race-invite/<code>`. On Android it opens the app; elsewhere it shows
-the code to type in. To use an own web address, let it forward to that function and build with
-`--dart-define=INVITE_URL=https://race.example.com`. The rules are in
+the code to type in. To use an own web address, let it forward to that function and set
+`INVITE_URL=https://race.example.com` in `.env`. The rules are in
 `supabase/migrations/20261229000200_race_rooms.sql`: a link works for one hour and until the race starts, one
 player takes one place however often they join, the last place goes to one player only, and the next player
 becomes the host when the host leaves.

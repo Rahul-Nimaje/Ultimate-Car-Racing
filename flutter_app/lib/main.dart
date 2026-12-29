@@ -11,6 +11,7 @@ import 'services/invites.dart';
 import 'services/race_engine.dart';
 import 'services/supabase_backend.dart';
 
+/// The settings come from .env in the project folder, through `--dart-define-from-file`.
 const _demo = bool.fromEnvironment('DEMO');
 const _url = String.fromEnvironment('SUPABASE_URL');
 
@@ -49,7 +50,7 @@ Future<void> main() async {
       home: Scaffold(
         body: Center(
             child: Text(
-                'Build with SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, or DEMO=true.')),
+                'Fill in SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in .env, then build with tools/build_apk.sh.')),
       ),
     ));
   }
