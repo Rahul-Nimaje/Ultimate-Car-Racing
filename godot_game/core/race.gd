@@ -6,6 +6,7 @@ enum State { COUNTDOWN, RACING, FINISHED }
 
 const DT := 1.0 / 120.0
 const COUNTDOWN := 3.0
+const GRID_GAP := 4.0  ## Metres between the middles of two cars at the start.
 
 var track := Track.new()
 var laps: int
@@ -23,11 +24,15 @@ func _init(p_laps := 2, p_per_lap := 8) -> void:
 	per_lap = p_per_lap
 
 
-## Adds a car on the grid; the first starts at the front unless `slot` says otherwise.
+## Adds a car on the grid. All start in one row, side by side; slot 0 is on the left.
 func add(racer: Racer, slot := racers.size()) -> void:
 	racer.slot = slot
-	racer.place(track, -8.0 - slot * 9.0, -3.5 if slot % 2 == 0 else 3.5)
 	racers.append(racer)
+	# The row stays in the middle of the road, however many cars there are.
+	for r in racers:
+		r.place(track, -8.0, (r.slot - (racers.size() - 1) / 2.0) * GRID_GAP)
+		if r.driver:
+			r.driver.lane = r.offset  # moves over to its own lane once it drives
 
 
 ## FINISHED refers to the player; rivals may still be racing.

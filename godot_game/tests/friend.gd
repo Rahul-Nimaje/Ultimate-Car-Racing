@@ -23,7 +23,7 @@ func _initialize() -> void:
 	await process_frame
 	var race: Race = main.race
 	var me: Racer = race.player
-	me.driver = Driver.new(float(args[1]), 3.0 if me.slot % 2 else -3.0)
+	me.driver = Driver.new(float(args[1]), me.offset)
 	main.net.went.connect(func() -> void: say("GO %.3f" % main.net.clock()))
 	var next := 0.0
 	var done := {}

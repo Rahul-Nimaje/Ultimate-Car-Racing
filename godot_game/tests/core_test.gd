@@ -160,6 +160,28 @@ func _initialize() -> void:
 	Mood.pick("something else")
 	check(Mood.label == "day", "day is the usual look")
 
+	# All cars start in one row, clear of each other and of the barriers, and pull away without touching.
+	for count: int in [2, 3, 4]:
+		var line := Race.new()
+		for i in count:
+			var r := Racer.new()
+			r.driver = Driver.new([0.93, 0.90, 0.88, 0.95][i], [-3.0, 0.0, 3.0, 6.0][i])
+			line.add(r)
+		line.player = line.racers[-1]
+		for i in count:
+			var r := line.racers[i]
+			check(r.distance == line.racers[0].distance, "%d cars start level" % count)
+			check(absf(r.offset) + Racer.HALF_WIDTH < Track.HALF_WIDTH - 1, "%d cars fit on the road" % count)
+			check(i == 0 or r.offset - line.racers[i - 1].offset >= 3.5, "%d cars have room between them" % count)
+		check(is_zero_approx(line.racers[0].offset + line.racers[-1].offset), "%d cars stand in the middle" % count)
+		var touch := 0.0
+		for i in 60 * 7:
+			line.advance(1.0 / 60)
+			for r in line.racers:
+				touch = maxf(touch, r.impact)
+		check(line.racers.all(func(r: Racer) -> bool: return r.car.forward > 10), "%d cars get away" % count)
+		check(touch == 0, "%d cars leave the row without touching: %.2f" % [count, touch])
+
 	# A full grid: everyone finishes, nobody overlaps for long.
 	var race := Race.new()
 	for i in 4:

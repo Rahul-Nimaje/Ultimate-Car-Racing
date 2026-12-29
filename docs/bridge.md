@@ -49,7 +49,7 @@ menu does not stop the race.
  "slot":0,"players":[{"slot":0,"username":"night_fox","car":{…}},{"slot":1,"username":"guest_1f…","car":{…}}]}
 ```
 
-`slot` is the place on the grid. The first ready player gives the start signal when everyone is there, or after
+`slot` is the place on the grid, counted from the left; all cars start in one row. The first ready player gives the start signal when everyone is there, or after
 45 seconds without the missing ones.
 
 Result. `splitsMs` holds cumulative times, one per checkpoint, the last being the total:

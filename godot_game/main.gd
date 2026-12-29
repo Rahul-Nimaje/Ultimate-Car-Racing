@@ -3,8 +3,8 @@ extends Node3D
 
 const RIVALS := [
 	{"paint": Color("ffb020"), "power": 1.0, "skill": 0.93, "lane": -3.0},
-	{"paint": Color("1c6dd0"), "power": 0.98, "skill": 0.90, "lane": 3.0},
-	{"paint": Color("1e7a4c"), "power": 0.96, "skill": 0.88, "lane": 0.0},
+	{"paint": Color("1c6dd0"), "power": 0.98, "skill": 0.90, "lane": 0.0},
+	{"paint": Color("1e7a4c"), "power": 0.96, "skill": 0.88, "lane": 3.0},
 ]
 const HOLD := 1.5  ## Extra grip of the player's car, so that it can still be steered in the middle of a bend.
 const WIN_SHOW := 7.0  ## Seconds of celebration before the result covers it.
