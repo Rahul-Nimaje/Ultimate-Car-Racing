@@ -1,0 +1,110 @@
+# Ultimate Street Racing
+
+First playable prototype from [the development plan](docs/development_plan.md), section 11.
+
+**Play now on this computer:** `./play.sh`
+
+| Action | Keyboard | Gamepad | Phone |
+| --- | --- | --- | --- |
+| Drive | WASD or arrows | Triggers and left stick | On-screen pads |
+| Drift | Space | A / Cross | DRIFT |
+| Camera | C | Y / Triangle | Camera |
+| Pause | Escape | Menu | Pause or back |
+
+| Folder | Contents |
+| --- | --- |
+| `godot_game/` | The race: driving, AI rivals, city, cameras, sound, touch controls |
+| `flutter_app/` | Sign-in, home, garage and shop, tuning, results, leaderboard, profile |
+| `supabase/` | Schema, row level security, game functions, Edge Functions |
+| `docs/bridge.md` | How Flutter and Godot talk |
+
+The original plan named Unreal Engine 5. This project uses Godot 4.8 instead.
+
+## Test
+
+```bash
+supabase/tests/run.sh          # database rules, needs Docker
+godot_game/tests/run.sh        # driving, AI, and a full race through the touch pads
+cd supabase/functions && deno test
+cd flutter_app && flutter test
+godot_game/tests/friends.py    # four copies of the game race each other; one loads late, one loses
+                               # the connection, one leaves
+tools/online_test.sh           # guests, rooms and a race for three on a real Supabase; see its first lines
+```
+
+## Build the Android app
+
+Export the game first; without it the app opens but cannot race.
+
+```bash
+tools/export_game.sh
+cd flutter_app
+flutter build apk --release --dart-define=DEMO=true      # made-up account data, real race
+```
+
+With a server on the internet, so that friends can join from any network (its first lines say what you need):
+
+```bash
+tools/deploy_server.sh <ref>
+cd flutter_app
+flutter build apk --release --dart-define=SUPABASE_URL=https://<ref>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>
+```
+
+The script also sends the settings in `supabase/config.toml` and shows the changes first. Instead, you
+can switch on "Allow anonymous sign-ins" in the dashboard under Authentication. There, also add
+`ultimateracing://auth` to the redirect addresses, so that confirmation emails lead back to the app.
+
+Only the publishable (anon) key belongs in the app. The service-role key stays in Supabase.
+
+To try guests and friends races on phones at home without a Supabase account, run `tools/local_server.sh` and
+build the app with the command it prints. The phones must be on the same WiFi as this computer. This server
+is for testing only.
+
+## Guests and races between friends
+
+**Guests** are Supabase anonymous users with a profile named `guest_<12 characters>`, the guest id. They have
+everything other players have. "Keep my progress" in the profile adds an email address and password to the
+same user, so nothing has to be moved. A guest who signs out or removes the app cannot come back.
+Supabase allows 30 new guests an hour from one network (`anonymous_users` in `config.toml`). Guests who
+never return stay in the database until you delete them.
+
+**Rooms.** "Race friends" creates a room for 2 to 4 players and a link:
+`https://<ref>.supabase.co/functions/v1/race-invite/<code>`. On Android it opens the app; elsewhere it shows
+the code to type in. To use an own web address, let it forward to that function and build with
+`--dart-define=INVITE_URL=https://race.example.com`. The rules are in
+`supabase/migrations/20261229000200_race_rooms.sql`: a link works for one hour and until the race starts, one
+player takes one place however often they join, the last place goes to one player only, and the next player
+becomes the host when the host leaves.
+
+**The race.** Each phone drives its own car and sends its position six times a second over a private Supabase
+Realtime channel that only players of that race can enter; see `godot_game/net.gd`. Results are checked and paid
+by the same server functions as other races. Four players send about 24 messages a second and receive 72;
+check the Realtime limits of your Supabase plan before many races run at once.
+
+## Change the game
+
+- Track shape: `LAYOUT` in `core/track.gd`. The tests check that it closes. Update `races.min_time_ms` with it.
+- Rivals: `RIVALS` in `main.gd`.
+- Car model: `tools/bake_car.gd` turns the source model into `assets/car/car.scn`. After changing the car or paints, refresh the garage pictures with `tools/render_cars.py`; its first lines say how. Every screen is landscape; `Panes` in `lib/core/ui.dart` puts two columns side by side. All cars share one model for now.
+- Speed: `godot_game/view/quality.gd` starts phones at level 1 of 0 to 4 and steps down when frames come too slowly. The pause menu shows the frame rate. `godot_game/tools/flatten.gd` joins the parts of cars and houses into few pieces; run it after changing `car.scn`, `car_trim.glb` or `houses.glb`. `tools/thin_people.gd` makes the simpler spectators.
+- Steering: `godot_game/view/pads.gd` draws and reads the four ways to steer; the player's choice is in `flutter_app/lib/services/controls.dart`.
+- 3D car view: `godot_game/showroom.gd`, opened by `start.gd` when the app sends `"mode":"view"`.
+- Day and night: `godot_game/view/mood.gd` holds the light, sky, wetness and rain of both looks.
+- Demo key: `flutter_app/android/demo.keystore` signs the demo, so a new one installs over the old one. Git ignores it; keep a copy. A shop release needs its own key.
+- App look: colours, lettering and shapes are in `flutter_app/lib/core/theme.dart`, shared pieces (scene, glass panel, bars, track map) in `lib/core/ui.dart`. The accent colour follows the selected car's paint. The track map repeats `LAYOUT` from `godot_game/core/track.gd`; change both together.
+- App backgrounds: pictures of the game world, rendered by `godot_game/tools/render_scenes.gd`; its first lines say how.
+- Bumper parts, cockpit, houses and trees: modelled by `tools/build_models.py` (`blender -b -P tools/build_models.py`, made with Blender 5.3). Their materials are in `godot_game/view/model_kit.gd`. The grille and duct openings are cut by `view/car_paint.gdshader`; keep its shapes equal to those in the script.
+- Cockpit screens: `godot_game/view/gauges.gd`.
+- Homes and park: `HOME_STREETS` and `PARK` in `godot_game/view/city.gd`.
+- Spectators: `godot_game/view/crowd.gd`. To add people, extend `CAST` in `tools/bake_people.py`, run it, then `godot_game/tools/bake_people.gd` and `tools/thin_people.gd`, make the skin picture (body top left, head top right, hair bottom left), and add the name to `PEOPLE`.
+- Buildings: `godot_game/view/city.gd` places them, and `view/building.gdshader` draws the facades and the shop interiors. Shop names are invented; the list is `SHOP_NAMES`.
+- City: `view/city.gd`.
+
+## How results are protected
+
+The server issues a session before each race and pays it at most once. It rejects results with the wrong
+number of checkpoints, times out of order, times faster than the course allows, or races longer than the
+real time since the session began. This stops simple forgery. A patched client can still send plausible
+times, so treat the leaderboard as casual until replays are verified server-side.
+
+Asset licences are in [CREDITS.md](CREDITS.md).

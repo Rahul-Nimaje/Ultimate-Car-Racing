@@ -1,0 +1,10 @@
+.env*
+# Godot
+godot_game/.godot/
+tools/godot
+flutter_app/android/app/src/main/assets/
+# Supabase CLI
+supabase/.temp/
+supabase/.branches/
+*.apk
+__pycache__/

@@ -1,0 +1,25 @@
+project_id = "ultimate-racing"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "ultimateracing://auth"
+minimum_password_length = 8
+# Playing as a guest.
+enable_anonymous_sign_ins = true
+
+# Handlers verify the token themselves through auth.getUser().
+[functions.race-start]
+verify_jwt = false
+[functions.race-submit]
+verify_jwt = false
+[functions.purchase]
+verify_jwt = false
+
+[functions.race-lobby]
+verify_jwt = false
+
+# Opened by a browser, so there is no token.
+[functions.race-invite]
+verify_jwt = false
