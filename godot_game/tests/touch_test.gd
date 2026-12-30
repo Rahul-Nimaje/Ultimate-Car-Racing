@@ -45,10 +45,14 @@ func _drive(steer: Callable, let_go: Callable) -> Vector2:
 
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
+	main.bridge.controls.ceremony = "never"
 	root.add_child(main)
 	for i in 4:  # until the race is on screen
 		await process_frame
 	main.race.countdown = 0
+	main.race.clear_traffic()  # only the steering counts here
+	main.traffic.queue_free()
+	main.traffic = null
 	for r: Racer in main.race.racers.slice(0, 3):
 		r.place(main.race.track, 900, 0)
 	var pads: Pads = main.hud.pads

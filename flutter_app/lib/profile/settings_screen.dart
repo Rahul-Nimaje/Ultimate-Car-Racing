@@ -110,6 +110,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             Glass(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: RadioGroup<Ceremony>(
+                                groupValue: now.ceremony,
+                                onChanged: (v) =>
+                                    _set(now.copyWith(ceremony: v)),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          16, 8, 16, 4),
+                                      child: Text('Ceremonies',
+                                          style: speedType(24)),
+                                    ),
+                                    for (final way in Ceremony.values)
+                                      RadioListTile<Ceremony>(
+                                        value: way,
+                                        title: Text(way.label),
+                                        subtitle: Text(way.hint),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Glass(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [

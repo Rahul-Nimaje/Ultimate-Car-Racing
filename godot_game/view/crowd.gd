@@ -82,13 +82,7 @@ func gather(track: Track) -> void:
 		var person: String = PEOPLE[key.y]
 		var mesh: ArrayMesh = load("res://assets/people/%s.res" % person)
 		if not looks.has(person):
-			var mat := ShaderMaterial.new()
-			mat.shader = preload("res://view/person.gdshader")
-			Mood.tune(mat)
-			mat.set_shader_parameter("motion", mesh.get_meta("motion"))
-			mat.set_shader_parameter("fps", mesh.get_meta("fps"))
-			mat.set_shader_parameter("skin", load("res://assets/people/%s.webp" % person))
-			looks[person] = mat
+			looks[person] = look(person, mesh)
 		var group: Array[Transform3D] = _groups[key]
 		# Centre each group on itself, because the drawing distance is measured from there.
 		var middle := Vector3.ZERO
@@ -111,6 +105,17 @@ func gather(track: Track) -> void:
 			(node.get_child(0) as GeometryInstance3D).visibility_range_end = CLOSE if key.z < 0 else PACKED
 			(node.get_child(1) as GeometryInstance3D).visibility_range_begin = CLOSE if key.z < 0 else PACKED
 		_far.append(node.get_child(-1))
+
+
+## The material that dresses and moves a person.
+static func look(person: String, mesh: ArrayMesh) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://view/person.gdshader")
+	Mood.tune(mat)
+	mat.set_shader_parameter("motion", mesh.get_meta("motion"))
+	mat.set_shader_parameter("fps", mesh.get_meta("fps"))
+	mat.set_shader_parameter("skin", load("res://assets/people/%s.webp" % person))
+	return mat
 
 
 ## Lets some of the crowd hold up signs with this name.

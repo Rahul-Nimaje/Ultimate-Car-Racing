@@ -7,6 +7,7 @@ const AT := [1.0, 4.5, 9.0, 16.0, 22.0, 40.0]
 func _initialize() -> void:
 	var folder := OS.get_cmdline_user_args()[0]
 	var main: Node3D = load("res://main.tscn").instantiate()
+	main.bridge.controls.ceremony = "never"
 	root.add_child(main)
 	await process_frame
 	main.race.player.driver = Driver.new(0.95)

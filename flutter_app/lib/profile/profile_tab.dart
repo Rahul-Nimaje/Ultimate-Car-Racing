@@ -7,6 +7,7 @@ import '../core/theme.dart';
 import '../core/ui.dart';
 import '../services/models.dart';
 import '../services/tracks.dart';
+import 'about_screens.dart';
 import 'settings_screen.dart';
 
 class ProfileTab extends StatelessWidget {
@@ -145,19 +146,30 @@ class ProfileTab extends StatelessWidget {
                       ),
               ),
               const SizedBox(height: 20),
-              const Text(
-                'Car: "Car Concept" by Unity Fan, Eric Chadwick and Darmstadt '
-                'Graphics Group (CC BY 4.0), modified. Spectators: Microsoft '
-                'Rocketbox, © 2020 Microsoft (MIT). Road, lighting, interiors '
-                'and house materials: Poly Haven (CC0). Facades, plants and '
-                'leather: ambientCG (CC0).',
-                style: TextStyle(color: Palette.muted, fontSize: 12),
+              Text('About', style: speedType(30)),
+              const SizedBox(height: 10),
+              Row(
+                spacing: 10,
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => openLicences(context),
+                      child: const FittedBox(child: Text('Licences')),
+                    ),
+                  ),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => openPrivacy(context),
+                      child: const FittedBox(child: Text('Privacy')),
+                    ),
+                  ),
+                ],
               ),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(
-                  onPressed: () => showLicensePage(context: context),
-                  child: const Text('Licences'),
+                  onPressed: () => _delete(context),
+                  child: const Text('Delete account'),
                 ),
               ),
             ],
@@ -165,6 +177,28 @@ class ProfileTab extends StatelessWidget {
         );
       },
     );
+  }
+
+  static Future<void> _delete(BuildContext context) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Delete your account?', style: speedType(30)),
+        content: const Text(
+            'Your cars, coins, results and achievements are deleted at once. This cannot be undone.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete everything')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep it')),
+        ],
+      ),
+    );
+    if (sure == true && context.mounted) {
+      await attempt(context, Services.of(context).races.deleteAccount);
+    }
   }
 
   /// A guest cannot sign in again, so this is the end of their garage.

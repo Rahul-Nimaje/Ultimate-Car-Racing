@@ -2,13 +2,18 @@ extends Node3D
 ## Runs one race: input, cameras, sound and the flow from grid to result.
 
 const RIVALS := [
-	{"paint": Color("ffb020"), "power": 1.0, "skill": 0.93, "lane": -3.0},
-	{"paint": Color("1c6dd0"), "power": 0.98, "skill": 0.90, "lane": 0.0},
-	{"paint": Color("1e7a4c"), "power": 0.96, "skill": 0.88, "lane": 3.0},
+	{"paint": Color("ffb020"), "power": 1.0, "skill": 0.93, "lane": -3.0,
+		"name": "Mara Voss", "crew": "Night Shift crew", "about": "Never lifts early. Leads from the first corner.", "person": "Female_Adult_08"},
+	{"paint": Color("1c6dd0"), "power": 0.98, "skill": 0.90, "lane": 0.0,
+		"name": "Dex Okafor", "crew": "Tidewater crew", "about": "Learned to drive on the harbour docks.", "person": "Male_Adult_12"},
+	{"paint": Color("1e7a4c"), "power": 0.96, "skill": 0.88, "lane": 3.0,
+		"name": "Ines Moreau", "crew": "Old Town Racing", "about": "Patient. Waits for your mistake.", "person": "Female_Adult_05"},
 ]
+const DRIVERS := ["Female_Adult_03", "Male_Adult_06", "Female_Adult_15", "Male_Adult_17"]  ## On the podium, by place on the grid.
 const HOLD := 1.5  ## Extra grip of the player's car, so that it can still be steered in the middle of a bend.
-const WIN_SHOW := 7.0  ## Seconds of celebration before the result covers it.
-const FINISH_SHOW := 3.0
+const FINISH_SHOW := 3.0  ## Seconds that the car rolls out before the podium or the result.
+const TRAFFIC_EVERY := 220.0  ## Metres of road for each ordinary car.
+const HURRY := 4.0  ## How much faster the rivals' last metres pass while the podium waits for them.
 const BEST_FILE := "user://best.cfg"
 
 var bridge := Bridge.new()
@@ -35,6 +40,10 @@ var rain: Rain
 var blur := ColorRect.new()  ## Streaks the picture at speed.
 var start_line: StartLine
 var _since := 0.0  ## Seconds since the player finished.
+var intro: Intro
+var podium: Podium
+var fireworks: Fireworks
+var traffic: TrafficView
 var _shown := false  ## The result is on screen.
 var _known := 0  ## Voices calling the racer's name that were loaded.
 
@@ -52,8 +61,14 @@ func _ready() -> void:
 		for rival: Dictionary in RIVALS:
 			var r := _racer(spec, rival.power, rival.paint)
 			r.driver = Driver.new(rival.skill, rival.lane)
+			r.name = rival.name
+			r.crew = rival.crew
+			r.about = rival.about
+			r.person = rival.person
+		race.add_traffic(int(race.track.length / TRAFFIC_EVERY))
 	race.player = _racer(spec, 1.0, Color.html(spec.paintHex), net.me if net else race.racers.size())
 	race.player.car.hold = HOLD
+	race.player.name = bridge.racer()
 
 	Mood.pick(str(bridge.controls.scene))
 	city = City.new(race)
@@ -64,6 +79,9 @@ func _ready() -> void:
 		add_child(view)
 		_coats.append_array(view.coats)
 	views[-1].add_headlights()
+	if race.traffic:
+		traffic = TrafficView.new(race)
+		add_child(traffic)
 	add_child(audio)
 	camera.far = 2200
 	camera.near = 0.3
@@ -101,6 +119,11 @@ func _ready() -> void:
 	hud.restart_pressed.connect(_restart)
 	hud.leave_pressed.connect(_leave)
 	hud.steering_pressed.connect(_change_steering)
+	hud.skip_pressed.connect(_skip)
+	# Friends share one start, which cannot wait for anybody's introduction.
+	if net == null and bridge.ceremony() != "never":
+		intro = Intro.new(race, bridge.car_name(), bridge.prize())
+		hud.stage(true, bridge.ceremony() == "skip")
 	if net:
 		for i in race.racers.size() - 1:
 			views[i].add_name(race.racers[i].name, hud.racing_font)
@@ -139,6 +162,7 @@ func _keep_time() -> void:
 func _racer(spec: Dictionary, power: float, paint: Color, slot := race.racers.size()) -> Racer:
 	var r := Racer.new()
 	r.paint = paint
+	r.person = DRIVERS[slot % DRIVERS.size()]
 	r.car.top_speed = float(spec.topSpeedKph) / 3.6 * power
 	r.car.acceleration = float(spec.accelerationMps2) * power
 	r.car.braking = float(spec.brakingMps2)
@@ -161,22 +185,26 @@ func _process(delta: float) -> void:
 		_learn_name()
 	var me := race.player
 	if not get_tree().paused:
-		if me.driver == null:
+		if me.driver == null and not hud.staged:
 			_read_input(me.car, delta)
-		if net == null:
-			race.advance(delta)
+		if intro:
+			pass  # the race waits
+		elif net == null:
+			race.advance(delta * HURRY if podium else delta, 0.1 * HURRY if podium else 0.1)
 		elif net.running:
 			race.advance(delta, 0.5)
 			_keep_time()
 		if net:
 			net.report(me.news(race.track))
 		views[-1].hands = _wheel if me.driver == null else me.car.steer
-		for i in views.size():
+		for i in 0 if podium else views.size():
 			views[i].visible = not race.racers[i].gone
 			views[i].show_state(race.racers[i].car, race.leftover if race.countdown <= 0 else 0.0, delta)
+		if traffic:
+			traffic.follow(race.leftover if race.countdown <= 0 else 0.0)
 		_announce()
 		city.highlight(race.next_gate(me))
-		city.light_around(views[-1].position, _coats)
+		city.light_around(podium.position if podium else views[-1].position, _coats)
 		_shake = maxf(_shake * exp(-delta * 7), minf(me.impact * 0.03, 0.4))
 		audio.update(me.car, me.impact, delta)
 		# The crowd roars when the player gains a place.
@@ -201,7 +229,7 @@ func _process(delta: float) -> void:
 		_gear = audio.gear
 		_pressed = me.car.throttle
 	if not get_tree().paused:
-		audio.hear_crowd(city.crowd.density(me.distance), cockpit, delta)
+		audio.hear_crowd(1.0 if podium else city.crowd.density(me.distance), cockpit, delta)
 	if race.state() == Race.State.FINISHED and not finished:
 		finished = true
 		_celebrate()
@@ -212,12 +240,57 @@ func _process(delta: float) -> void:
 		# The crowd stays wild while the winner stands there.
 		if race.place_of(me) == 1 and fmod(_since, 3.0) < delta:
 			audio.cheer()
-		if _since > (WIN_SHOW if race.place_of(me) == 1 else FINISH_SHOW):
-			_show_result()
+		if _since > FINISH_SHOW and not podium and not _shown:
+			if _on_podium():
+				_award()
+			else:
+				_show_result()
+
+
+func _on_podium() -> bool:
+	return bridge.ceremony() != "never" and race.place_of(race.player) <= 3 \
+			and race.racers.any(func(r: Racer) -> bool: return r != race.player and not r.gone)
+
+
+## The award ceremony. The race goes on unseen until the rivals have their times too.
+func _award() -> void:
+	race.clear_traffic()
+	if traffic:
+		traffic.queue_free()
+		traffic = null
+	if fireworks:
+		fireworks.queue_free()
+		fireworks = null
+	podium = Podium.new(race, [bridge.car_name()] + (["Prize: " + bridge.prize()] if bridge.prize() else []))
+	podium.revealed.connect(func(place: int) -> void:
+		audio.cheer()
+		if place == 1:
+			audio.fanfare()
+			if race.standings()[0] == race.player:
+				_light_up(Podium.AT, 1.0))
+	add_child(podium)
+	hud.stage(true, bridge.ceremony() == "skip")
+
+
+func _light_up(s: float, way := -1.0) -> void:
+	fireworks = Fireworks.new(race.track, s, way)
+	fireworks.burst.connect(audio.bang)
+	add_child(fireworks)
+
+
+## The introduction gives way to the countdown, the podium to the results. Neither touches the race.
+func _skip() -> void:
+	if intro:
+		intro = null
+		hud.stage(false)
+		_follow = race.player.car.yaw
+	elif podium:
+		_show_result()
 
 
 ## The car stops among the crowd. A win also gets fireworks.
 func _celebrate() -> void:
+	bridge.keep(race.player.splits_ms)
 	audio.cheer()
 	if net:
 		# Someone who was just ahead may not have been heard of yet.
@@ -230,9 +303,7 @@ func _celebrate() -> void:
 	var car := race.player.car
 	if net and race.racers.all(func(r: Racer) -> bool: return r == race.player or r.gone):
 		return  # nobody left to beat
-	var show := Fireworks.new(race.track, race.player.distance + car.forward * car.forward / (2 * car.braking))
-	show.burst.connect(audio.bang)
-	add_child(show)
+	_light_up(race.player.distance + car.forward * car.forward / (2 * car.braking))
 
 
 ## Takes over the voices the phone has finished making.
@@ -312,6 +383,9 @@ func _change_steering() -> void:
 
 
 func _announce() -> void:
+	if intro or podium:
+		return
+	hud.lights = 0
 	hud.notice = "" if net == null or net.connected or finished else "Connection lost. Trying again."
 	var now := ceili(race.countdown)
 	if now != _count:
@@ -328,8 +402,10 @@ func _announce() -> void:
 		return
 	elif race.countdown > 0:
 		hud.message = str(now)
+		hud.lights = 4 - now
 	elif race.time < 1:
 		hud.message = "GO"
+		hud.lights = -1
 	elif _wrong_way():
 		hud.message = "WRONG WAY"
 	else:
@@ -342,6 +418,19 @@ func _wrong_way() -> bool:
 
 
 func _place_camera(delta: float) -> void:
+	if intro:
+		if _frames <= 3:
+			delta = 0  # nobody has seen anything yet
+		hud.card = intro.card
+		if not intro.step(delta, camera):
+			return
+		_skip()
+	elif podium:
+		var over := podium.step(delta, camera, views)
+		hud.card = podium.card
+		if over:
+			_show_result()
+		return
 	var car := race.player.car
 	var view := views[-1]
 	var speed := car.speed()
@@ -369,6 +458,8 @@ func _place_camera(delta: float) -> void:
 
 
 func _toggle_camera() -> void:
+	if hud.staged:
+		return
 	cockpit = not cockpit
 	views[-1].set_cockpit(cockpit)
 	hud.pads.behind = 0.2 if cockpit else 1.0
@@ -392,7 +483,8 @@ func _notification(what: int) -> void:
 
 func _pause() -> void:
 	if finished:
-		_show_result()  # no need to watch the celebration to the end
+		if bridge.ceremony() != "always" or not podium and not _on_podium():
+			_show_result()  # no need to watch the celebration to the end
 	if finished or get_tree().paused or hud.has_panel():
 		return
 	if net:
@@ -432,9 +524,15 @@ func _show_result() -> void:
 	if _shown:
 		return
 	_shown = true
+	hud.card = {}
 	var place := race.place_of(race.player)
 	var total := race.player.splits_ms[-1]
-	var detail := "Your time: %s" % Hud.clock(total)
+	var detail := ""
+	var order := race.standings()
+	for i in order.size():
+		var r := order[i]
+		detail += "%d   %s   %s\n" % [i + 1, r.name, Hud.clock(r.splits_ms[-1]) if race.is_done(r) else "gave up" if r.gone else "still racing"]
+	detail = detail.strip_edges()
 	if bridge.in_app():
 		hud.show_panel(["You won", "Second", "Third", "Fourth"][place - 1], detail, [["Continue", hud.leave_pressed]])
 		return

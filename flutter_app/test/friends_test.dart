@@ -78,7 +78,7 @@ void main() {
       ' abcd-2345 ',
       'ultimateracing://join/ABCD2345',
       'https://x.supabase.co/functions/v1/race-invite/ABCD2345',
-      'Race me in Ultimate Street Racing! https://x.co/race-invite/ABCD2345 now',
+      'Race me in SHIFTLINE! https://x.co/race-invite/ABCD2345 now',
     ]) {
       expect(Invites.codeIn(text), 'ABCD2345', reason: text);
     }

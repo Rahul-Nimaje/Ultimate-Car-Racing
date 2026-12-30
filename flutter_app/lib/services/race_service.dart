@@ -38,11 +38,15 @@ class RaceService {
     await _engine.show(name, paintHex);
   }
 
-  /// [racer] is the name the crowd cheers.
-  Future<RaceReport> race(String raceId, {String? racer}) async {
+  /// [racer] is the name the crowd cheers; [prize] is what the ceremonies say the race earns.
+  Future<RaceReport> race(String raceId,
+      {String? racer, RaceInfo? prize}) async {
     // Checked first so a build without the game does not use up a race session.
     await _engine.ensureAvailable();
-    return _run(await _backend.startRace(raceId), racer);
+    return _run({
+      ...await _backend.startRace(raceId),
+      if (prize != null) 'prize': {'coins': prize.coins, 'xp': prize.xp},
+    }, racer);
   }
 
   /// Races the others in a room that has started.
@@ -100,6 +104,13 @@ class RaceService {
       await _update(user, (q) => q..remove(key));
     }
     return accepted;
+  }
+
+  /// Deletes the account, and the results on this device that still waited for it.
+  Future<void> deleteAccount() async {
+    final user = _backend.userId!;
+    await _backend.deleteAccount();
+    await (await SharedPreferences.getInstance()).remove(_key(user));
   }
 
   // Keyed by user: another account on this device must not submit them.

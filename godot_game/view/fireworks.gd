@@ -16,11 +16,13 @@ var _next := 0
 var _time := 0.0
 var _until := 0.0
 var _middle := 0.0
+var _way := -1.0  ## Rockets rise behind this place, or ahead of it with 1.
 var _day: bool = Mood.now.daylight > 0.5
 
 
 ## Starts it around a place on the road, `s` metres along it.
-func _init(track: Track, s: float) -> void:
+func _init(track: Track, s: float, way := -1.0) -> void:
+	_way = way
 	_track = track
 	_middle = s
 
@@ -163,7 +165,7 @@ func _launch() -> void:
 	if shell.left > 0:
 		return
 	_next = (_next + 1) % SHELLS
-	var s := _middle - _random.randf_range(25, 75)
+	var s := _middle + _way * _random.randf_range(25, 75)
 	var side := _random.randf_range(-7, 7)
 	shell.from = _over(s, signf(side) * (Track.HALF_WIDTH - 0.5), 1)
 	shell.to = _over(s, side, _random.randf_range(19, 38))

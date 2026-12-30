@@ -13,6 +13,16 @@ enum Steering {
   final String label, hint;
 }
 
+/// How the introduction before a race and the award ceremony after it are shown. Neither changes the result.
+enum Ceremony {
+  always('Always show', 'Watch both to the end.'),
+  skip('Show with skip button', 'Watch, or go on whenever you like.'),
+  never('Skip automatically', 'Straight to the countdown and the results.');
+
+  const Ceremony(this.label, this.hint);
+  final String label, hint;
+}
+
 /// How the player drives, and what the race looks and sounds like. Kept on this device.
 class Controls {
   const Controls({
@@ -22,6 +32,7 @@ class Controls {
     this.assist = true,
     this.cheerName = true,
     this.day = true,
+    this.ceremony = Ceremony.skip,
   });
 
   final Steering steering;
@@ -36,13 +47,16 @@ class Controls {
   /// Race by day, or on a rainy night.
   final bool day;
 
+  final Ceremony ceremony;
+
   Controls copyWith(
           {Steering? steering,
           double? sensitivity,
           bool? autoGas,
           bool? assist,
           bool? cheerName,
-          bool? day}) =>
+          bool? day,
+          Ceremony? ceremony}) =>
       Controls(
         steering: steering ?? this.steering,
         sensitivity: sensitivity ?? this.sensitivity,
@@ -50,6 +64,7 @@ class Controls {
         assist: assist ?? this.assist,
         cheerName: cheerName ?? this.cheerName,
         day: day ?? this.day,
+        ceremony: ceremony ?? this.ceremony,
       );
 
   Json toJson() => {
@@ -59,6 +74,7 @@ class Controls {
         'assist': assist,
         'cheerName': cheerName,
         'scene': day ? 'day' : 'night',
+        'ceremony': ceremony.name,
       };
 
   static Future<Controls> load() async {
@@ -71,6 +87,8 @@ class Controls {
       assist: p.getBool('steering_assist') ?? true,
       cheerName: p.getBool('cheer_name') ?? true,
       day: p.getBool('race_by_day') ?? true,
+      ceremony:
+          Ceremony.values.asNameMap()[p.getString('ceremony')] ?? Ceremony.skip,
     );
   }
 
@@ -82,5 +100,6 @@ class Controls {
     await p.setBool('steering_assist', assist);
     await p.setBool('cheer_name', cheerName);
     await p.setBool('race_by_day', day);
+    await p.setString('ceremony', ceremony.name);
   }
 }

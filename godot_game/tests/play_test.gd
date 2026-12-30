@@ -18,7 +18,7 @@ func _initialize() -> void:
 				ghost.car.set(field, me.car.get(field))
 			ghost.distance = me.distance
 			ghost.offset = me.offset
-			var others: Array[Racer] = race.racers.filter(func(r: Racer) -> bool: return r != me)
+			var others: Array[Racer] = race.everyone.filter(func(r: Racer) -> bool: return r != me)
 			brain.drive(ghost, others, race.track, 0.15)
 			main.hud.pads.held.clear()
 			if absf(ghost.car.steer) > 0.06:

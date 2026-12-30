@@ -66,6 +66,15 @@ class SupabaseBackend implements GameBackend {
   @override
   Future<void> signOut() => _guard(() => _db.auth.signOut());
 
+  @override
+  Future<void> deleteAccount() async {
+    await _call('account-delete', {'confirm': 'DELETE'});
+    // The server does not know this session any more; only this device has to forget it.
+    await _db.auth
+        .signOut(scope: SignOutScope.local)
+        .catchError((_) {}, test: (e) => e is AuthException);
+  }
+
   // Row level security limits every query below to the signed-in player.
 
   @override

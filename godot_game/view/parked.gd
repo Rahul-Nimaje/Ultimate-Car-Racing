@@ -28,6 +28,14 @@ func _init(places: Array[Transform3D]) -> void:
 		MeshKit.spread(self, kinds[kind], mat, lots[kind], paints[kind], 110.0)
 
 
+## The two shapes, for cars that drive as well.
+static func shapes() -> Array[ArrayMesh]:
+	var maker := Parked.new([])
+	var both: Array[ArrayMesh] = [maker._saloon(), maker._suv()]
+	maker.free()
+	return both
+
+
 func _look(color: Color, rough := 0.2, glow := 0.0) -> void:
 	_st.set_color(color)
 	_st.set_uv2(Vector2(rough, glow))

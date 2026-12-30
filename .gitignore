@@ -8,4 +8,5 @@ flutter_app/android/app/src/main/assets/
 supabase/.temp/
 supabase/.branches/
 *.apk
+*.aab
 __pycache__/

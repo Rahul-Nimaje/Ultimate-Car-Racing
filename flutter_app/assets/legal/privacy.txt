@@ -1,0 +1,22 @@
+SHIFTLINE privacy policy
+Last changed: 30 December 2026
+
+What we store
+Your racer name, and your email address if you create an account. Guests give no email address. Your password is stored only as a hash.
+Your cars, paint, upgrades, coins, experience, achievements, and each race you finish: map, car, checkpoint times and date.
+When you race friends: who was in the room and the results. During the race your car's position is sent to the other players in that room and is not kept.
+
+What others see
+Your racer name and best times appear in the leaderboards. Players in the same race also see your car.
+
+What stays on your phone
+Steering, picture and ceremony settings, and results that wait for a connection. The voice that calls your racer name is made by your phone's own speech service.
+
+What we do not do
+There are no advertisements, no analytics and no tracking. We do not sell your data. The game does not use your location, contacts, camera or microphone.
+
+Who processes it
+Accounts and results are kept by Supabase, our hosting provider. As with every online service, its servers see your network address and keep technical logs for a limited time. Confirmation emails are sent through an email provider.
+
+How long, and how to delete it
+We keep your data until you delete your account. Choose Profile, Delete account: your account, cars, coins, results and achievements are removed from the database at once and cannot be restored. Copies in backups disappear when those backups expire.

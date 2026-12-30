@@ -11,6 +11,7 @@ var _tyres := AudioStreamPlayer.new()
 var _thud := AudioStreamPlayer.new()
 var _beep := AudioStreamPlayer.new()
 var _crowd := AudioStreamPlayer.new()
+var _fanfare := AudioStreamPlayer.new()
 var _bangs: Array[AudioStreamPlayer] = []
 var _excitement := 0.0
 var _calls: Array[AudioStreamWAV] = []  ## A voice calling the racer's name, in several ways.
@@ -82,6 +83,24 @@ func _wave(seconds: float, sample: Callable, loop: bool) -> AudioStreamWAV:
 func beep(high: bool) -> void:
 	_beep.pitch_scale = 2.0 if high else 1.0
 	_beep.play()
+
+
+## Brass for the podium: three short notes and a long chord.
+func fanfare() -> void:
+	if _fanfare.stream == null:
+		var notes := [[0.0, 0.16, [392.0]], [0.18, 0.16, [392.0]], [0.36, 0.16, [392.0]], [0.54, 1.5, [523.25, 659.25, 783.99]]]
+		_setup(_fanfare, _wave(2.1, func(t: float) -> float:
+			var sum := 0.0
+			for note: Array in notes:
+				var at: float = t - note[0]
+				if at < 0 or at > note[1]:
+					continue
+				for pitch: float in note[2]:
+					var p := at * pitch * TAU
+					sum += (sin(p) + 0.5 * sin(p * 2) + 0.35 * sin(p * 3) + 0.2 * sin(p * 4)) * minf(1, at * 40) * minf(1, (note[1] - at) * 9) / note[2].size()
+			return tanh(sum) * 0.4, false))
+		_fanfare.volume_db = -6
+	_fanfare.play()
 
 
 ## Makes the crowd roar for a few seconds, and call the racer's name if it knows it.

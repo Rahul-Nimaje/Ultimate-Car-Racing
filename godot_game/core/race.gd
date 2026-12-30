@@ -12,6 +12,8 @@ var track: Track
 var laps: int
 var per_lap: int
 var racers: Array[Racer] = []
+var traffic: Array[Traffic] = []  ## Cars that are not in the race.
+var everyone: Array[Racer] = []  ## Both, for whoever must not hit them.
 var player: Racer
 var countdown := COUNTDOWN
 var time := 0.0
@@ -29,11 +31,36 @@ func _init(p_laps := 2, p_per_lap := 8, map := Track.USUAL) -> void:
 func add(racer: Racer, slot := racers.size()) -> void:
 	racer.slot = slot
 	racers.append(racer)
+	everyone.append(racer)
 	# The row stays in the middle of the road, however many cars there are.
 	for r in racers:
 		r.place(track, -8.0, (r.slot - (racers.size() - 1) / 2.0) * GRID_GAP)
 		if r.driver:
 			r.driver.lane = r.offset  # moves over to its own lane once it drives
+
+
+## Puts ordinary cars along the course, away from the start. The same ones every time, so lap times compare.
+func add_traffic(count: int) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 5
+	for i in count:
+		var other := Traffic.new(random.randf_range(11, 15), Traffic.LANE * (1 if random.randf() < 0.5 else -1))
+		other.place(track, lerpf(170, track.length - 130, (i + random.randf_range(0.2, 0.8)) / count), other.lane)
+		other.car.forward = other.cruise
+		traffic.append(other)
+		everyone.append(other)
+
+
+func clear_traffic() -> void:
+	traffic.clear()
+	everyone = racers.duplicate()
+
+
+## Everybody, best first.
+func standings() -> Array[Racer]:
+	var order := racers.duplicate()
+	order.sort_custom(func(a: Racer, b: Racer) -> bool: return _rank(a) > _rank(b))
+	return order
 
 
 ## FINISHED refers to the player; rivals may still be racing.
@@ -94,7 +121,7 @@ func _step() -> void:
 		if is_done(r) and r.driver == null and not r.remote:
 			r.driver = Driver.new(0.7, r.offset)
 		if r.driver and _tick % 4 == 0:
-			r.driver.drive(r, racers, track, DT * 4)
+			r.driver.drive(r, everyone, track, DT * 4)
 		var before := r.distance
 		r.step(track, DT)
 		if not r.remote:  # its own phone counts
@@ -102,6 +129,10 @@ func _step() -> void:
 	for i in racers.size():
 		for j in range(i + 1, racers.size()):
 			_collide(racers[i], racers[j])
+	for other in traffic:
+		other.roll(track, everyone, DT)
+		for r in racers:
+			_collide(r, other)
 	time += DT
 
 

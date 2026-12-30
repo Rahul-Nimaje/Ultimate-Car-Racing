@@ -113,6 +113,25 @@ void main() {
     expect((await b.player).isGuest, isTrue);
   });
 
+  test('a deleted account is gone, and only that one', () async {
+    final a = await Phone.guest(), b = await Phone.guest();
+    // With a race and a room of its own, which hang on the account too.
+    await a.backend.startRace('harbor_loop');
+    final room = await a.backend.createLobby('harbor_loop', 2);
+    await b.backend.joinLobby(room.code);
+    final token = a.client.auth.currentSession!.accessToken;
+    await a.backend.deleteAccount();
+    expect(a.backend.userId, isNull);
+    a.client.functions.setAuth(token);
+    final again = a.client.functions
+        .invoke('race-start', body: {'raceId': 'harbor_loop'});
+    await expectLater(
+        again,
+        throwsA(isA<FunctionException>()
+            .having((e) => e.status, 'status', HttpStatus.unauthorized)));
+    expect((await b.player).isGuest, isTrue);
+  });
+
   test('joining: duplicates, a full race, bad codes, leaving, starting',
       () async {
     final [host, bob, eve, zoe] =

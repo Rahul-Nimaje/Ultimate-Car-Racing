@@ -10,6 +10,7 @@ const VIEWS := {
 func _initialize() -> void:
 	var folder := OS.get_cmdline_user_args()[0]
 	var main: Node3D = load("res://main.tscn").instantiate()
+	main.bridge.controls.ceremony = "never"
 	root.add_child(main)
 	await create_timer(1.0).timeout
 	main._toggle_camera()

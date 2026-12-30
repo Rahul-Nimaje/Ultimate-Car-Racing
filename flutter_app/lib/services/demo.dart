@@ -128,21 +128,30 @@ class DemoBackend implements GameBackend {
   @override
   Future<void> signOut() async {
     // Nobody can get back into a guest's garage.
-    if (_guest) {
-      _guest = false;
-      _username = 'demo_racer';
-      coins = 1000;
-      xp = 0;
-      _history.clear();
-      _selected = 'own_vento_s';
-      _paint
-        ..clear()
-        ..['own_vento_s'] = '#D7263D';
-      _upgrades
-        ..clear()
-        ..['own_vento_s'] = {};
-    }
+    if (_guest) _forget();
     _users.add(_user = null);
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    _online();
+    _forget();
+    _users.add(_user = null);
+  }
+
+  void _forget() {
+    _guest = false;
+    _username = 'demo_racer';
+    coins = 1000;
+    xp = 0;
+    _history.clear();
+    _selected = 'own_vento_s';
+    _paint
+      ..clear()
+      ..['own_vento_s'] = '#D7263D';
+    _upgrades
+      ..clear()
+      ..['own_vento_s'] = {};
   }
 
   @override
@@ -249,7 +258,11 @@ class DemoBackend implements GameBackend {
               totalMs: splitsMs.last,
               coins: race.coins,
               at: DateTime.now()));
-      return SubmitOutcome(accepted: true, coins: race.coins, xp: race.xp);
+      return SubmitOutcome(
+          accepted: true,
+          coins: race.coins,
+          xp: race.xp,
+          achievements: [if (_history.length == 1) 'First Finish']);
     });
   }
 

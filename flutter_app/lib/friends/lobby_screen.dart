@@ -291,8 +291,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () =>
-                        _send('Race me in Ultimate Street Racing! $link', link),
+                    onPressed: () => _send('Race me in SHIFTLINE! $link', link),
                     icon: const Icon(Icons.share_rounded),
                     label: const FittedBox(child: Text('Share link')),
                   ),

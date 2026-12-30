@@ -36,9 +36,9 @@ class Sheet extends FanSigns.Sheet:
 		draw_rect(Rect2(0, 512, 2048, 256), BLUE)
 		draw_rect(Rect2(0, 512, 2048, 22), GOLD)
 		draw_rect(Rect2(0, 746, 2048, 22), GOLD)
-		_line(font, "ULTIMATE STREET RACING", Rect2(60, 544, 1928, 192), CREAM)
+		_line(font, "SHIFTLINE", Rect2(60, 544, 1928, 192), CREAM)
 		var cheer := "GO %s!" % racer if racer else "FULL THROTTLE"
-		var prints := [["%s GRAND PRIX" % place, RED, CREAM], [cheer, GOLD, DARK], ["ULTIMATE STREET RACING", DARK, GOLD], ["NOVA TYRES", BLUE, CREAM]]
+		var prints := [["%s GRAND PRIX" % place, RED, CREAM], [cheer, GOLD, DARK], ["SHIFTLINE", DARK, GOLD], ["NOVA TYRES", BLUE, CREAM]]
 		for i in 4:
 			var cell := Rect2((i % 2) * 1024, 768 + (i / 2) * 128, 1024, 128)
 			draw_rect(cell, prints[i][1])

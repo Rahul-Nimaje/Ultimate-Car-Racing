@@ -57,6 +57,9 @@ abstract interface class GameBackend {
   Future<bool> registerGuest(String email, String password, String username);
   Future<void> signOut();
 
+  /// Removes the account with everything in it, for good, and signs out.
+  Future<void> deleteAccount();
+
   Future<Player> player();
   Future<Garage> garage();
   Future<void> selectCar(String ownedCarId);

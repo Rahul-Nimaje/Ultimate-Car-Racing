@@ -1,4 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import { parse as remove } from "./account-delete/parse.ts";
 import { gameHandler, type Rpc } from "./_shared/handler.ts";
 import { parse as purchase } from "./purchase/parse.ts";
 import { invite } from "./race-invite/invite.ts";
@@ -127,4 +128,13 @@ Deno.test("invitations open the app on Android and explain themselves elsewhere"
   assertEquals(open("ABCD2345", "iPhone").status, 200);
   assertEquals(open("%3Cscript%3E", "Android").status, 404);
   assertEquals(open("", "Android").status, 404);
+});
+
+Deno.test("an account is only deleted by its owner, and on purpose", () => {
+  assertEquals(remove({}, "me"), null);
+  assertEquals(remove({ confirm: true }, "me"), null);
+  assertEquals(remove({ confirm: "DELETE", p_player: "other" }, "me"), {
+    fn: "delete_player",
+    args: { p_player: "me" },
+  });
 });

@@ -19,7 +19,10 @@ import '../services/race_service.dart';
       RaceScored(:final totalMs, :final outcome) when outcome.accepted => (
           'Finished',
           totalMs,
-          'You earned ${outcome.coins} coins and ${outcome.xp} XP.',
+          [
+            'You earned ${outcome.coins} coins and ${outcome.xp} XP.',
+            for (final name in outcome.achievements) 'New achievement: $name.',
+          ].join('\n'),
         ),
       RaceScored(:final totalMs, :final outcome) => (
           'Result not counted',

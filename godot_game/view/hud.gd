@@ -8,6 +8,7 @@ signal leave_pressed
 signal pause_pressed
 signal camera_pressed
 signal steering_pressed
+signal skip_pressed
 
 const LINE := Color("f1efe9")
 const AMBER := Color("ffb020")
@@ -22,11 +23,16 @@ var racing_font: Font = RACING
 var message := ""
 var notice := ""  ## A smaller line, about the connection.
 var show_speed := true
+var staged := false  ## A ceremony has the screen; `card` is all there is to read.
+var card := {}  ## "over", "title" and "lines" of the ceremony.
+var lights := 0  ## Red lamps lit before the start, or -1 for green.
 var revs := 0.0  ## Engine speed, 0 to 1.
 var pads: Pads
 var _panel: PanelContainer
 var _map := PackedVector2Array()
 var _buttons: HBoxContainer
+var _skip: Button
+var _skippable := false
 
 
 func _init(p_race: Race) -> void:
@@ -48,6 +54,27 @@ func _ready() -> void:
 	add_child(_buttons)
 	_buttons.add_child(button("Camera", camera_pressed.emit))
 	_buttons.add_child(button("Pause", pause_pressed.emit))
+	_skip = button("Skip", skip_pressed.emit, true)
+	_skip.visible = false
+	add_child(_skip)
+	_skip.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT, PRESET_MODE_MINSIZE, 24)
+	_skip.grow_horizontal = GROW_DIRECTION_BEGIN
+
+
+## Gives the screen to a ceremony, or back to the race.
+func stage(on: bool, skippable := false) -> void:
+	staged = on
+	_skippable = on and skippable
+	_buttons.visible = not on
+	pads.visible = not on
+	pads.release()
+	_offer_skip()
+
+
+func _offer_skip() -> void:
+	_skip.visible = _skippable
+	if _skip.visible:
+		_skip.grab_focus()
 
 
 static func button(text: String, pressed: Callable, strong := false) -> Button:
@@ -107,6 +134,7 @@ func show_panel(title: String, detail: String, actions: Array) -> void:
 	_panel.grow_vertical = GROW_DIRECTION_BOTH
 	(column.get_child(2) as Button).grab_focus()
 	_buttons.visible = false
+	_skip.visible = false
 	pads.visible = false
 	pads.release()
 
@@ -127,8 +155,9 @@ func hide_panel() -> void:
 	if _panel:
 		_panel.queue_free()
 		_panel = null
-	_buttons.visible = true
-	pads.visible = true
+	_buttons.visible = not staged
+	pads.visible = not staged
+	_offer_skip()
 
 
 static func clock(ms: int) -> String:
@@ -149,7 +178,37 @@ func _text(text: String, at: Vector2, font_size: int, color: Color, align := HOR
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
+func _draw_card() -> void:
+	var bar := size.y * 0.09
+	draw_rect(Rect2(0, 0, size.x, bar), Color(NIGHT, 0.92))
+	draw_rect(Rect2(0, size.y - bar, size.x, bar), Color(NIGHT, 0.92))
+	if card.is_empty() or _panel:
+		return
+	var y: float = size.y - bar - 34 - 34 * card.lines.size()
+	draw_rect(Rect2(56, y - 112, 6, size.y - bar - 24 - y + 112), AMBER)
+	_text(card.over, Vector2(80, y - 88), 30, AMBER)
+	_text(card.title, Vector2(80, y - 14), 84, LINE)
+	for i in card.lines.size():
+		_text(card.lines[i], Vector2(80, y + 28 + 34 * i), 26, LINE, HORIZONTAL_ALIGNMENT_LEFT, PLAIN)
+
+
+## Three lamps that turn red one after the other, then green together.
+func _draw_lights(middle: Vector2) -> void:
+	draw_rect(Rect2(middle - Vector2(150, 44), Vector2(300, 88)), Color(0.02, 0.02, 0.04, 0.85))
+	for i in 3:
+		var at := middle + Vector2((i - 1) * 92, 0)
+		var lit := lights < 0 or i < lights
+		var ink := Color(0.2, 1.0, 0.4) if lights < 0 else Color(1.0, 0.12, 0.08)
+		if lit:
+			for glow: Array in [[46, 0.12], [39, 0.22]]:
+				draw_circle(at, glow[0], Color(ink, glow[1]))
+		draw_circle(at, 31, ink if lit else Color(0.13, 0.13, 0.16))
+
+
 func _draw() -> void:
+	if staged:
+		_draw_card()
+		return
 	var me := race.player
 	_text("%d" % race.place_of(me), Vector2(28, 92), 92, AMBER)
 	_text("of %d" % race.racers.size(), Vector2(84, 90), 32, LINE)
@@ -162,6 +221,8 @@ func _draw() -> void:
 		_draw_speed(Vector2(size.x * 0.5, size.y - 74), roundi(me.car.speed() * 3.6))
 	if notice:
 		_text(notice, Vector2(size.x / 2, size.y * 0.27), 44, LINE, HORIZONTAL_ALIGNMENT_CENTER)
+	if lights:
+		_draw_lights(Vector2(size.x / 2, size.y * 0.2))
 	if message:
 		_text(message, Vector2(size.x / 2, size.y * 0.47), 150, AMBER, HORIZONTAL_ALIGNMENT_CENTER)
 

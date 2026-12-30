@@ -19,7 +19,8 @@ Flutter as an abandoned race.
 
 ## Android to the game
 
-`RaceActivity` registers the singleton `RaceBridge` with `getPayload()`, `shown()` (the first pictures are drawn, so the loading screen can go) and `finish(json)`, and `getCheers()` (paths of recordings
+`RaceActivity` registers the singleton `RaceBridge` with `getPayload()`, `shown()` (the first pictures are drawn, so the loading screen can go) `keep(json)` (the same result as for `finish`, given as soon as the car crosses the line; the app uses it when the
+race ends in any other way than `finish`), and `finish(json)`, and `getCheers()` (paths of recordings
 of the racer's name, one per line, which `FanVoices.kt` makes with a voice that works offline), used by
 `godot_game/bridge.gd`. When the singleton is missing (on a computer), the game runs a practice race that
 can be restarted. Inside the app a race cannot be restarted, because each session pays once.
@@ -36,9 +37,10 @@ Launch, produced by the `race-start` Edge Function and passed through unchanged:
 `raceId` also picks the map: `harbor_loop`, `old_town`, `skyline_ring` or `riverside`. An unknown one is raced on Harbor Loop.
 To add a map, follow the note at the top of `godot_game/core/track.gd`. On a computer, `./play.sh -- riverside` races on that map.
 
-The app adds the player's settings: `"controls":{"steering":"wheel","sensitivity":1,"autoGas":false,"assist":true,"cheerName":true,"scene":"day"}`
+The app adds the player's settings: `"controls":{"steering":"wheel","sensitivity":1,"autoGas":false,"assist":true,"cheerName":true,"scene":"day","ceremony":"skip"}`
 and `"racerName":"night_fox"` for the crowd to cheer. `scene` is `day` or `night`.
-`steering` is `buttons`, `swipe`, `wheel` or `tilt`.
+`steering` is `buttons`, `swipe`, `wheel` or `tilt`. `ceremony` is `always` (no way to skip), `skip` (with a button) or `never`.
+It also adds `"prize":{"coins":250,"xp":60}`, which the ceremonies show; the server decides what is really paid.
 
 To show a car instead of racing, the app sends `"mode":"view"` with an empty `sessionId` and
 `"car":{"name":"Vento S","paintHex":"#D7263D"}`. The reply is empty.

@@ -1,5 +1,6 @@
 package com.example.ultimate_racing
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -26,6 +27,7 @@ import org.godotengine.godot.plugin.GodotPlugin
 import org.godotengine.godot.plugin.UsedByGodot
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.File
 
 /**
  * Runs the Godot game exported to assets by tools/export_game.sh.
@@ -146,6 +148,10 @@ class RaceActivity : GodotActivity() {
             }
         }
 
+        /** The race is over. What follows is only a show, and must not cost the result if it fails. */
+        @UsedByGodot
+        fun keep(result: String) = keptResult(this@RaceActivity).writeText(result)
+
         @UsedByGodot
         fun finish(result: String) {
             runOnUiThread {
@@ -156,6 +162,9 @@ class RaceActivity : GodotActivity() {
     }
 
     companion object {
+        /** A finished race that has not reached the app yet; both processes can read it. */
+        fun keptResult(context: Context) = File(context.noBackupFilesDir, "finished_race.json")
+
         const val EXTRA_PAYLOAD = "usr_payload"
         const val EXTRA_RESULT = "usr_result"
     }

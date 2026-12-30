@@ -179,17 +179,24 @@ class SubmitOutcome {
     this.reason,
     this.coins = 0,
     this.xp = 0,
+    this.achievements = const [],
   });
 
   SubmitOutcome.fromJson(Json j)
       : accepted = j['accepted'] as bool,
         reason = j['reason'] as String?,
         coins = j['coins'] as int? ?? 0,
-        xp = j['xp'] as int? ?? 0;
+        xp = j['xp'] as int? ?? 0,
+        achievements = [
+          for (final a in j['achievements'] as List? ?? []) a as String,
+        ];
 
   final bool accepted;
   final String? reason;
   final int coins, xp;
+
+  /// Names of those that this race brought.
+  final List<String> achievements;
 }
 
 /// Someone in a race room.

@@ -1,6 +1,6 @@
 import { isCode } from "../race-lobby/parse.ts";
 
-const APP = "com.example.ultimate_racing";
+const APP = "com.shiftline.racing";
 
 const text = (body: string, status = 200) =>
   new Response(body, {
@@ -47,7 +47,7 @@ export const invite = (req: Request): Response => {
     });
   }
   return text(
-    `You are invited to a race in Ultimate Street Racing!\n\n` +
+    `You are invited to a race in SHIFTLINE!\n\n` +
       `Open this link on an Android phone that has the game,\n` +
       `or choose "Race friends" in the game and enter this code:\n\n` +
       `    ${code}\n`,

@@ -16,6 +16,6 @@ TEXT
 cat <<TEXT
 The server is running at http://$address:54321, and its settings are in .env.local.
 Build an app for it with:
-  ENV_FILE=.env.local OUT=ultimate-racing-wifi.apk tools/build_apk.sh
+  ENV_FILE=.env.local OUT=shiftline-wifi.apk tools/build_apk.sh
 The address is part of the app. When the router gives this computer another one, run both again.
 TEXT

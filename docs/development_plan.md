@@ -1,5 +1,7 @@
 # Ultimate Street Racing -- Mobile Game Development Plan
 
+> The first plan, kept for reference. The current one is [shiftline_plan.md](shiftline_plan.md).
+
 > Note: the project uses Godot 4.8 instead of Unreal Engine 5. The rest of the plan still applies.
 
 ## 1. Project Vision

@@ -20,6 +20,9 @@ verify_jwt = false
 [functions.race-lobby]
 verify_jwt = false
 
+[functions.account-delete]
+verify_jwt = false
+
 # Opened by a browser, so there is no token.
 [functions.race-invite]
 verify_jwt = false

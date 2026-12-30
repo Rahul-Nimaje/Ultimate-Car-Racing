@@ -122,5 +122,26 @@ reset role;
 set role anon;
 do $$ begin perform pg_temp.fails('select * from public.cars', 'permission denied'); end $$;
 reset role;
--- Account deletion must cascade cleanly.
-delete from auth.users where id = :a;
+-- Achievements come with the race that earns them, once.
+begin;
+do $$
+declare b uuid := '00000000-0000-4000-8000-00000000000b'; c record; l jsonb; r jsonb; got text := '';
+begin
+  delete from race_sessions where player_id = b;
+  delete from player_achievements where player_id = b;
+  update player_stats set races_finished = 6 where player_id = b;
+  for c in select * from races where is_active order by id loop
+    l := start_race(b, c.id);
+    update race_sessions set started_at = clock_timestamp() - interval '500 seconds' where id = (l ->> 'sessionId')::uuid;
+    r := submit_race(b, (l ->> 'sessionId')::uuid, pg_temp.splits(480000, c.laps * 8));
+    got := got || (r ->> 'achievements');
+  end loop;
+  assert got = '["First Finish"][][]["City Tour", "Regular"]', got;
+end $$;
+rollback;
+
+-- A player deletes the account: nothing of it stays, and nobody else loses anything.
+set role authenticated;
+do $$ begin perform pg_temp.fails('select public.delete_player(auth.uid())', 'permission denied'); end $$;
+reset role;
+select delete_player(:a);

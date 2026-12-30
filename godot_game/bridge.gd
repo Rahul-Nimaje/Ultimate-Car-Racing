@@ -3,7 +3,7 @@ class_name Bridge
 
 const PROTOCOL := 1
 ## How the player steers; see lib/services/controls.dart in the app.
-const CONTROLS := {"steering": "wheel", "sensitivity": 1.0, "autoGas": false, "assist": true, "cheerName": true, "scene": "day"}
+const CONTROLS := {"steering": "wheel", "sensitivity": 1.0, "autoGas": false, "assist": true, "cheerName": true, "scene": "day", "ceremony": "skip"}
 
 const PRACTICE := {
 	"sessionId": "", "racerName": "Racer One", "laps": 2, "checkpointsPerLap": 8,
@@ -58,17 +58,48 @@ func showing() -> bool:
 	return launch.get("mode") == "view"
 
 
+## How ceremonies are shown: "always" without a way to skip, "skip" with a button, or "never".
+func ceremony() -> String:
+	return str(controls.ceremony)
+
+
+## The player's name as the others see it.
+func racer() -> String:
+	return str(launch.get("racerName", "You"))
+
+
+## The name of the player's car, from its id.
+func car_name() -> String:
+	return str(launch.car.get("carId", "vento_s")).replace("_", " ").to_upper()
+
+
+## What the app says a finish earns. The server decides and pays; this is only for showing.
+func prize() -> String:
+	var prize: Variant = launch.get("prize")
+	return "%d coins, %d XP" % [prize.get("coins", 0), prize.get("xp", 0)] if prize is Dictionary else ""
+
+
 ## Leaves the showroom.
 func close() -> void:
 	_android.finish("")
 
 
+## Hands over a finished race at once, so that nothing that happens afterwards can lose it.
+func keep(splits_ms: PackedInt32Array) -> void:
+	if _android:
+		_android.keep(_report(splits_ms))
+
+
 ## Reports the race and returns to the app. Empty splits mean it was abandoned.
 func finish(splits_ms: PackedInt32Array) -> void:
-	_android.finish(JSON.stringify({
+	_android.finish(_report(splits_ms))
+
+
+func _report(splits_ms: PackedInt32Array) -> String:
+	return JSON.stringify({
 		"protocol": PROTOCOL,
 		"sessionId": launch.sessionId,
 		"status": "finished" if splits_ms else "abandoned",
 		"splitsMs": Array(splits_ms),
 		"steering": controls.steering,
-	}))
+	})

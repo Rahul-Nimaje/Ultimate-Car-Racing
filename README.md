@@ -1,6 +1,7 @@
-# Ultimate Street Racing
+# SHIFTLINE
 
-First playable prototype from [the development plan](docs/development_plan.md), section 11.
+*Every race leaves a mark.* Street racing for Android; the first milestone of [the plan](docs/shiftline_plan.md).
+It grew out of Ultimate Street Racing, whose name is still in folders, links and package names.
 
 **Play now on this computer:** `./play.sh`
 
@@ -17,6 +18,8 @@ First playable prototype from [the development plan](docs/development_plan.md), 
 | `flutter_app/` | Sign-in, home, garage and shop, tuning, results, leaderboard, profile |
 | `supabase/` | Schema, row level security, game functions, Edge Functions |
 | `docs/bridge.md` | How Flutter and Godot talk |
+| `docs/shiftline_plan.md` | What is done and what comes next |
+| `docs/release.md` | What a release on Google Play needs |
 
 The original plan named Unreal Engine 5. This project uses Godot 4.8 instead.
 
@@ -24,7 +27,7 @@ The original plan named Unreal Engine 5. This project uses Godot 4.8 instead.
 
 ```bash
 supabase/tests/run.sh          # database rules, needs Docker
-godot_game/tests/run.sh        # driving, AI, and a full race through the touch pads
+godot_game/tests/run.sh        # driving, AI, traffic, ceremonies, and a full race through the touch pads
 (cd supabase/functions && deno test --allow-env)
 (cd flutter_app && flutter test)
 godot_game/tests/friends.py    # four copies of the game race each other; one loads late, one loses
@@ -57,7 +60,7 @@ With a server on the internet, so that friends can join from any network (its fi
 ```bash
 cp .env.example .env           # then fill in SUPABASE_URL
 tools/deploy_server.sh         # also fills in the publishable key
-tools/build_apk.sh             # makes ultimate-racing.apk
+tools/build_apk.sh             # makes shiftline.apk
 ```
 
 When starting Flutter yourself, add `--dart-define-from-file=../.env`.
@@ -96,7 +99,10 @@ check the Realtime limits of your Supabase plan before many races run at once.
 ## Change the game
 
 - Track shape: `LAYOUT` in `core/track.gd`. The tests check that it closes. Update `races.min_time_ms` with it.
-- Rivals: `RIVALS` in `main.gd`.
+- Rivals: `RIVALS` in `main.gd`, with the names and lines of the introduction.
+- Traffic: `core/traffic.gd`; how much of it is `TRAFFIC_EVERY` in `main.gd`. The same cars start in the same places every time, so lap times compare. Races between friends have none.
+- Ceremonies: `view/intro.gd` before the race and `view/podium.gd` after it. They only move the camera and show what is already settled. `tests/ceremony_test.gd` checks every setting, and saves pictures.
+- Licences: `flutter_app/assets/licences/credits.md` is the list that players see. Add a row for everything new that others made.
 - Car model: `tools/bake_car.gd` turns the source model into `assets/car/car.scn`. After changing the car or paints, refresh the garage pictures with `tools/render_cars.py`; its first lines say how. Every screen is landscape; `Panes` in `lib/core/ui.dart` puts two columns side by side. All cars share one model for now.
 - Speed: `godot_game/view/quality.gd` starts phones at level 1 of 0 to 4 and steps down when frames come too slowly. The pause menu shows the frame rate. `godot_game/tools/flatten.gd` joins the parts of cars and houses into few pieces; run it after changing `car.scn`, `car_trim.glb` or `houses.glb`. `tools/thin_people.gd` makes the simpler spectators.
 - Steering: `godot_game/view/pads.gd` draws and reads the four ways to steer; the player's choice is in `flutter_app/lib/services/controls.dart`.

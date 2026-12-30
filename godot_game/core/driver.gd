@@ -23,7 +23,7 @@ func drive(me: Racer, everyone: Array[Racer], track: Track, dt: float) -> void:
 		if other == me:
 			continue
 		var ahead := track.gap(me.distance, other.distance)
-		if ahead > 0.0 and ahead < 8.0 + speed * 0.3 and absf(other.offset - me.offset) < 2.8 \
+		if ahead > 0.0 and ahead < 8.0 + speed * 0.3 + maxf(0.0, speed - other.car.forward) * 0.8 and absf(other.offset - me.offset) < 2.8 \
 				and other.car.forward < speed + 1.0:
 			# Pass on the side with more road.
 			wanted = other.offset + (-3.4 if other.offset > 0.0 else 3.4)

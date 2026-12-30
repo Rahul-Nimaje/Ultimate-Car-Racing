@@ -23,7 +23,7 @@ class RacingApp extends StatelessWidget {
         backend: backend,
         races: RaceService(backend, engine),
         child: MaterialApp(
-          title: 'Ultimate Street Racing',
+          title: 'SHIFTLINE',
           theme: buildTheme(),
           debugShowCheckedModeBanner: false,
           builder: (context, child) => demo

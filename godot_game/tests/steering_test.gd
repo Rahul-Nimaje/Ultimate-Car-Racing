@@ -84,12 +84,16 @@ func _initialize() -> void:
 	if args:
 		mode = args[0]
 	main = load("res://main.tscn").instantiate()
+	main.bridge.controls.ceremony = "never"
 	root.add_child(main)
 	for i in 4:  # until the race is on screen
 		await process_frame
 	me = main.race.player
 	track = main.race.track
 	main.race.countdown = 0
+	main.race.clear_traffic()  # only the steering counts here
+	main.traffic.queue_free()
+	main.traffic = null
 	pads = main.hud.pads
 	pads.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	pads.shown = true

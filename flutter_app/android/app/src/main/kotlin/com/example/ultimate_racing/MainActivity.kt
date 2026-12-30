@@ -20,7 +20,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "isAvailable" -> result.success(hasGame())
                     "takeUndelivered" -> {
-                        result.success(undelivered)
+                        result.success(undelivered ?: takeKept())
                         undelivered = null
                     }
                     "share" -> {
@@ -32,6 +32,12 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** Each result is handed over once. */
+    private fun takeKept(): String? {
+        val file = RaceActivity.keptResult(this)
+        return if (file.exists()) file.readText().also { file.delete() } else null
     }
 
     /** False when the app was built without running tools/export_game.sh. */
@@ -55,7 +61,9 @@ class MainActivity : FlutterActivity() {
             return
         }
         // Anything but RESULT_OK means the player backed out or the engine process died.
-        val outcome = if (resultCode == Activity.RESULT_OK) data?.getStringExtra(RaceActivity.EXTRA_RESULT) else null
+        // A race that was already finished counts all the same.
+        val kept = takeKept()
+        val outcome = if (resultCode == Activity.RESULT_OK) data?.getStringExtra(RaceActivity.EXTRA_RESULT) else kept
         pending?.success(outcome) ?: run { undelivered = outcome }
         pending = null
     }

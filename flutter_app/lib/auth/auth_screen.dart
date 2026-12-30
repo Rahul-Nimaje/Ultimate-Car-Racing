@@ -84,7 +84,7 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Padding(
                 padding: const EdgeInsets.only(right: 40, bottom: 150),
                 child: FittedBox(
-                  child: Text('Ultimate\nStreet Racing',
+                  child: Text('SHIFTLINE',
                       style: speedType(86).copyWith(height: 0.84)),
                 ),
               ),

@@ -43,7 +43,7 @@ class _RaceTabState extends State<RaceTab> {
     setState(() => _busy = true);
     final races = Services.of(context).races;
     await attempt(context, () async {
-      final report = await races.race(race.id, racer: racer);
+      final report = await races.race(race.id, racer: racer, prize: race);
       if (!mounted) return;
       await Navigator.push(
           context,
