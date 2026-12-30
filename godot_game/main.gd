@@ -45,6 +45,9 @@ var podium: Podium
 var fireworks: Fireworks
 var traffic: TrafficView
 var _shown := false  ## The result is on screen.
+var _wanted := PackedStringArray()  ## Files for the ceremony that still have to be loaded.
+var _asked := false
+var _cast: Array[Resource] = []  ## Keeps them until the ceremony.
 var _known := 0  ## Voices calling the racer's name that were loaded.
 
 
@@ -183,6 +186,7 @@ func _process(delta: float) -> void:
 		hud.pads.release()
 	if _frames % 40 == 0 and _known < 4 and bridge.cheered():
 		_learn_name()
+	_prepare_podium()
 	var me := race.player
 	if not get_tree().paused:
 		if me.driver == null and not hud.staged:
@@ -230,6 +234,8 @@ func _process(delta: float) -> void:
 		_pressed = me.car.throttle
 	if not get_tree().paused:
 		audio.hear_crowd(1.0 if podium else city.crowd.density(me.distance), cockpit, delta)
+		if podium:
+			audio.hear_ceremony(delta)
 	if race.state() == Race.State.FINISHED and not finished:
 		finished = true
 		_celebrate()
@@ -238,13 +244,27 @@ func _process(delta: float) -> void:
 		if me.driver:
 			me.driver.stop = true
 		# The crowd stays wild while the winner stands there.
-		if race.place_of(me) == 1 and fmod(_since, 3.0) < delta:
+		if race.place_of(me) == 1 and not podium and fmod(_since, 3.0) < delta:
 			audio.cheer()
 		if _since > FINISH_SHOW and not podium and not _shown:
 			if _on_podium():
 				_award()
 			else:
 				_show_result()
+
+
+## Loads the people of the ceremony in the background during the race, one file after the other, so that
+## neither the race nor the finish has to wait for them.
+func _prepare_podium() -> void:
+	if not _asked and race.time > 6 and bridge.ceremony() != "never":
+		_asked = true
+		_wanted = Podium.files(race)
+		ResourceLoader.load_threaded_request(_wanted[0])
+	if _wanted and _frames % 15 == 0 and ResourceLoader.load_threaded_get_status(_wanted[0]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		_cast.append(ResourceLoader.load_threaded_get(_wanted[0]))
+		_wanted.remove_at(0)
+		if _wanted:
+			ResourceLoader.load_threaded_request(_wanted[0])
 
 
 func _on_podium() -> bool:
@@ -261,15 +281,21 @@ func _award() -> void:
 	if fireworks:
 		fireworks.queue_free()
 		fireworks = null
-	podium = Podium.new(race, [bridge.car_name()] + (["Prize: " + bridge.prize()] if bridge.prize() else []))
+	podium = Podium.new(race, [bridge.car_name()] + (["Prize: " + bridge.prize()] if bridge.prize() else []), bridge.championship())
 	podium.revealed.connect(func(place: int) -> void:
 		audio.cheer()
+		audio.applaud(4.5)
 		if place == 1:
-			audio.fanfare()
-			if race.standings()[0] == race.player:
-				_light_up(Podium.AT, 1.0))
+			audio.fanfare())
+	podium.medal_given.connect(func(_place: int) -> void: audio.applaud(3.5))
+	podium.announced.connect(bridge.announce)
+	podium.raised.connect(func() -> void:
+		audio.cheer()
+		audio.applaud(9.0)
+		_light_up(Podium.AT, 1.0))
+	audio.start_ceremony()
 	add_child(podium)
-	hud.stage(true, bridge.ceremony() == "skip")
+	hud.stage(true, true)
 
 
 func _light_up(s: float, way := -1.0) -> void:
@@ -483,8 +509,7 @@ func _notification(what: int) -> void:
 
 func _pause() -> void:
 	if finished:
-		if bridge.ceremony() != "always" or not podium and not _on_podium():
-			_show_result()  # no need to watch the celebration to the end
+		_show_result()  # no need to watch the celebration to the end
 	if finished or get_tree().paused or hud.has_panel():
 		return
 	if net:

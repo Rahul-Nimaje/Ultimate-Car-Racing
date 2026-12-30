@@ -58,7 +58,8 @@ func showing() -> bool:
 	return launch.get("mode") == "view"
 
 
-## How ceremonies are shown: "always" without a way to skip, "skip" with a button, or "never".
+## How ceremonies are shown: "always", "skip" or "never". The introduction has a skip
+## button only with "skip"; the award ceremony always has one.
 func ceremony() -> String:
 	return str(controls.ceremony)
 
@@ -77,6 +78,17 @@ func car_name() -> String:
 func prize() -> String:
 	var prize: Variant = launch.get("prize")
 	return "%d coins, %d XP" % [prize.get("coins", 0), prize.get("xp", 0)] if prize is Dictionary else ""
+
+
+## True for the last race of a championship, which ends with a longer ceremony.
+func championship() -> bool:
+	return bool(launch.get("championship", false))
+
+
+## Lets the phone's own voice say this over the loudspeakers. Silent without one, and on a computer.
+func announce(words: String) -> void:
+	if _android:
+		_android.announce(words.replace("_", " "))
 
 
 ## Leaves the showroom.

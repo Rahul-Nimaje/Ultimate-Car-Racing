@@ -87,11 +87,18 @@ func _initialize() -> void:
 		check((main.podium != null) == expected, what + ": podium only for the best three")
 		if expected:
 			await process_frame
-			check(hud._skip.visible == (mode == "skip"), what + ": skip button on the podium")
-			if mode == "skip" and place == 1:
+			check(hud._skip.visible, what + ": skip button on the podium")
+			# Left at different moments: at once, on the way to the stage, and in the middle of a medal.
+			var leave: float = 200.0 if mode == "always" and place == 1 else [0.0, 14.0, 31.0][place - 1]
+			await _until(func() -> bool: return main._shown or main.podium._time > leave, 200)
+			if leave < 200:
+				check(not main._shown, what + ": still going on at %d s" % leave)
 				hud.skip_pressed.emit()
-			check(await _until(func() -> bool: return main._shown, 30), what + ": podium ends")
-			if not (mode == "skip" and place == 1):
+				hud.skip_pressed.emit()  # twice does no harm
+			else:
+				check(main.podium.over, what + ": podium ends")
+			check(main._shown, what + ": the results come at once")
+			if leave > 0:
 				check(main.podium.order == main.race.standings(), what + ": the podium agrees with the standings")
 				check(main.podium.order.find(main.race.player) == place - 1, what + ": player on the right step")
 		check(hud.has_panel(), what + ": results")

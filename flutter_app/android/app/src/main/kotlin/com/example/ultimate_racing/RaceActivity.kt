@@ -138,6 +138,12 @@ class RaceActivity : GodotActivity() {
         @UsedByGodot
         fun getCheers(): String = fans?.ready?.joinToString("\n").orEmpty()
 
+        /** Speaks over the loudspeakers of the award ceremony, if the phone has a voice of its own. */
+        @UsedByGodot
+        fun announce(words: String) {
+            fans?.announce(words)
+        }
+
         /** The race is on screen. */
         @UsedByGodot
         fun shown() {

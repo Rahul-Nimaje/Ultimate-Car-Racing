@@ -22,8 +22,8 @@
 | Basic traffic | `core/traffic.gd`; not in races between friends |
 | Competitive race | `core/race.gd` |
 | Introduction | `view/intro.gd` |
-| Award ceremony | `view/podium.gd`; fourth place goes straight to the results |
-| Skipping | Skip button; Settings, Ceremonies: always, with a button, or never |
+| Award ceremony | `view/podium.gd` (course of events), `view/actor.gd` (people), `view/venue.gd`, `view/medal.gd`; fourth place goes straight to the results. The longer championship version works, but no championship mode exists yet to start it |
+| Skipping | Skip button, always there in the award ceremony; Settings, Ceremonies: always, with a button, or never |
 | Results and rewards | `submit_race` in `supabase/migrations` |
 
 Also done: licences and privacy pages, account deletion, achievements in the result, release signing.

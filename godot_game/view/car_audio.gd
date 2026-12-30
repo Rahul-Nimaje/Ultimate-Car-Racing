@@ -12,6 +12,10 @@ var _thud := AudioStreamPlayer.new()
 var _beep := AudioStreamPlayer.new()
 var _crowd := AudioStreamPlayer.new()
 var _fanfare := AudioStreamPlayer.new()
+var _music := AudioStreamPlayer.new()
+var _applause := AudioStreamPlayer.new()
+var _clapping := 0.0
+var _ceremony := false
 var _bangs: Array[AudioStreamPlayer] = []
 var _excitement := 0.0
 var _calls: Array[AudioStreamWAV] = []  ## A voice calling the racer's name, in several ways.
@@ -103,6 +107,35 @@ func fanfare() -> void:
 	_fanfare.play()
 
 
+## Engines off; music, and applause when there is a reason.
+func start_ceremony() -> void:
+	_ceremony = true
+	_thud.stop()
+	for player: AudioStreamPlayer in [_engine, _tyres]:
+		player.stop()
+	for part: Array in [[_music, preload("res://assets/sound/ceremony.ogg"), -30.0], [_applause, preload("res://assets/sound/applause.ogg"), -60.0]]:
+		var player: AudioStreamPlayer = part[0]
+		var sound: AudioStreamOggVorbis = part[1]
+		sound.loop = true
+		player.stream = sound
+		player.volume_db = part[2]
+		add_child(player)
+		player.play()
+
+
+## People clap for so many seconds.
+func applaud(seconds: float) -> void:
+	_clapping = maxf(_clapping, seconds)
+
+
+## The music comes up slowly and makes room for the crowd.
+func hear_ceremony(delta: float) -> void:
+	_clapping -= delta
+	var pull := minf(1, delta * 2.5)
+	_music.volume_db = lerpf(_music.volume_db, -13.0 if _excitement < 0.3 else -9.0, pull)
+	_applause.volume_db = lerpf(_applause.volume_db, -8.0 if _clapping > 0 else -34.0, pull)
+
+
 ## Makes the crowd roar for a few seconds, and call the racer's name if it knows it.
 func cheer() -> void:
 	_excitement = 1.0
@@ -165,6 +198,8 @@ func hear_crowd(density: float, inside: bool, delta: float) -> void:
 
 
 func update(car: Vehicle, impact: float, delta: float) -> void:
+	if _ceremony:
+		return
 	var ratio := clampf(absf(car.forward) / car.top_speed, 0, 1)
 	gear = mini(int(sqrt(ratio) * GEARS), GEARS - 1)
 	var low := pow(float(gear) / GEARS, 2)

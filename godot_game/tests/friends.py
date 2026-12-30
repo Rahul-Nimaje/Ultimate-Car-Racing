@@ -91,7 +91,9 @@ def main():
             order = sorted(range(3), key=lambda i: ends[i]["splits"][-1])
             for place, i in enumerate(order):
                 assert ends[i]["place"] == place + 1, ("everyone agrees on the places", ends)
-                assert ends[i]["fireworks"] == (place == 0), "fireworks for the winner only"
+                assert ends[i]["fireworks"] == (place == 0), "fireworks at the finish for the winner only"
+                assert ends[i]["party"], "everyone sees the fireworks of the ceremony"
+                assert ends[i]["podium"] == order, ("everyone sees the same podium", ends[i]["podium"], order)
             for i in range(3):
                 assert seen[i]["at"][3][-1][3] == "gone", "a player who left disappears"
                 assert len(ends[i]["splits"]) == 8 and ends[i]["splits"] == sorted(ends[i]["splits"])

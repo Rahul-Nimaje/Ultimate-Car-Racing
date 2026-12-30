@@ -15,7 +15,8 @@ enum Steering {
 
 /// How the introduction before a race and the award ceremony after it are shown. Neither changes the result.
 enum Ceremony {
-  always('Always show', 'Watch both to the end.'),
+  always('Always show',
+      'Before and after every race. The award ceremony can still be left early.'),
   skip('Show with skip button', 'Watch, or go on whenever you like.'),
   never('Skip automatically', 'Straight to the countdown and the results.');
 

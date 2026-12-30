@@ -37,7 +37,7 @@ class FanVoices(context: Context, private val name: String) {
         speech.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String) = Unit
             override fun onDone(id: String) {
-                ready.add(File(folder, id).path)
+                if (id != ANNOUNCEMENT) ready.add(File(folder, id).path)
             }
 
             @Deprecated("Deprecated in Java")
@@ -50,6 +50,15 @@ class FanVoices(context: Context, private val name: String) {
             val id = "$i.wav"
             speech.synthesizeToFile(words.format(name), Bundle(), File(folder, id), id)
         }
+    }
+
+    /** Says something once, in a calm voice. Nothing happens without an offline voice. */
+    fun announce(words: String) {
+        val speech = speech ?: return
+        speech.voice = offline(speech).firstOrNull() ?: return
+        speech.setPitch(0.95f)
+        speech.setSpeechRate(0.95f)
+        speech.speak(words, TextToSpeech.QUEUE_ADD, Bundle(), ANNOUNCEMENT)
     }
 
     private fun offline(speech: TextToSpeech): List<Voice> {
@@ -73,6 +82,8 @@ class FanVoices(context: Context, private val name: String) {
     }
 
     private companion object {
+        const val ANNOUNCEMENT = "announcement"
+
         /** Words, pitch and speed. */
         val CALLS = listOf(
             Triple("Go, %s!", 1.25f, 1.0f),

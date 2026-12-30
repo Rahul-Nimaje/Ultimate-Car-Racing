@@ -5,10 +5,14 @@ extends Node3D
 const MODEL := preload("res://assets/car/car.scn")
 const PAINT := preload("res://view/car_paint.gdshader")
 const WHEEL_RADIUS := 0.384
+const HINGE := Vector3(1.0, 0.0, 0.93)  ## Of the left door, in the model's space.
 
 var _car: Node3D = MODEL.instantiate()
 var _shell := Node3D.new()  ## Body parts, which lean on the suspension.
 var _glass: MeshInstance3D
+var _body: MeshInstance3D
+var _paint: Color
+var _clear: Material
 var _outside: Array[Node3D] = []  ## Hidden when looking from the driver's seat.
 var _seats: Node3D
 var _cockpit: Node3D
@@ -71,21 +75,10 @@ func _init(paint: Color, detailed: bool, fine := false) -> void:
 
 	if detailed:
 		body.lod_bias = 2.0
-	for i in body.mesh.get_surface_count():
-		var mat: Material = body.mesh.surface_get_material(i)
-		if mat.resource_name == "Paint" or mat.resource_name == "Trim":
-			var coat := ShaderMaterial.new()
-			coats.append(coat)
-			coat.shader = PAINT
-			coat.set_shader_parameter("daylight", Mood.now.daylight)
-			coat.set_shader_parameter("paint", paint.darkened(0.15) if mat.resource_name == "Paint" else Color(0.03, 0.03, 0.035))
-			coat.set_shader_parameter("bumpers", 1.0 if mat.resource_name == "Paint" else 0.0)
-			body.set_surface_override_material(i, coat)
-		elif mat.resource_name == "Brakelight" or mat == ModelKit.material("Brakelight"):
-			_brakes = mat.duplicate()
-			body.set_surface_override_material(i, _brakes)
-		elif mat.resource_name == "Glass":
-			body.set_surface_override_material(i, clear)
+	_body = body
+	_paint = paint
+	_clear = clear
+	_coat(body)
 
 	if fine:
 		var trim := MeshInstance3D.new()
@@ -114,6 +107,49 @@ func _init(paint: Color, detailed: bool, fine := false) -> void:
 	if detailed:
 		_add_flames()
 	_add_contact_shadow()
+
+
+## Gives the surfaces of a body part this car's paint and lamps.
+func _coat(part: MeshInstance3D) -> void:
+	for i in part.mesh.get_surface_count():
+		var mat: Material = part.mesh.surface_get_material(i)
+		if mat.resource_name == "Paint" or mat.resource_name == "Trim":
+			var coat := ShaderMaterial.new()
+			coats.append(coat)
+			coat.shader = PAINT
+			coat.set_shader_parameter("daylight", Mood.now.daylight)
+			coat.set_shader_parameter("paint", _paint.darkened(0.15) if mat.resource_name == "Paint" else Color(0.03, 0.03, 0.035))
+			coat.set_shader_parameter("bumpers", 1.0 if mat.resource_name == "Paint" else 0.0)
+			part.set_surface_override_material(i, coat)
+		elif mat.resource_name == "Brakelight" or mat == ModelKit.material("Brakelight"):
+			if _brakes == null:
+				_brakes = mat.duplicate()
+			part.set_surface_override_material(i, _brakes)
+		elif mat.resource_name == "Glass":
+			part.set_surface_override_material(i, _clear)
+
+
+## Exchanges the body for one whose left door can open, with the seats behind it. Returns the hinge.
+func with_door() -> Node3D:
+	var place := _body.transform
+	for part in _outside + [_seats, _cockpit]:
+		if part:
+			part.visible = false
+	_body.mesh = ModelKit.flat("open_body")
+	for i in _body.mesh.get_surface_count():
+		_body.set_surface_override_material(i, null)
+	_coat(_body)
+	var inside := MeshKit.add(_shell, ModelKit.flat("open_inside"), null)
+	inside.transform = place
+	var hinge := Node3D.new()
+	hinge.position = place * HINGE
+	_shell.add_child(hinge)
+	var door := MeshInstance3D.new()
+	door.mesh = ModelKit.flat("open_door")
+	hinge.add_child(door)
+	door.transform = Transform3D(place.basis, place.basis * -HINGE)
+	_coat(door)
+	return hinge
 
 
 func _add_contact_shadow() -> void:

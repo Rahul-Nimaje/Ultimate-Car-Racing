@@ -27,8 +27,13 @@ func _initialize() -> void:
 	main.net.went.connect(func() -> void: say("GO %.3f" % main.net.clock()))
 	var next := 0.0
 	var done := {}
+	var lit := {"finish": false, "podium": false, "names": []}
 	while not main._shown:
 		await process_frame
+		if main.get_children().any(func(n: Node) -> bool: return n is Fireworks and not n.is_queued_for_deletion()):
+			lit["podium" if main.podium else "finish"] = true
+		if main.podium:
+			lit.names = main.podium.order.map(func(r: Racer) -> int: return r.slot)
 		if main.net.running and main.net.clock() >= next:
 			next += 0.5
 			for r in race.racers:
@@ -50,7 +55,7 @@ func _initialize() -> void:
 				say("QUIT")
 				quit()
 				return
-	say("END %s" % JSON.stringify({"slot": me.slot, "place": race.place_of(me), "splits": Array(me.splits_ms), "fireworks": main.get_children().any(func(n: Node) -> bool: return n is Fireworks)}))
+	say("END %s" % JSON.stringify({"slot": me.slot, "place": race.place_of(me), "splits": Array(me.splits_ms), "fireworks": lit.finish, "party": lit.podium, "podium": lit.names}))
 	await create_timer(1).timeout
 	main.net.leave()
 	quit()

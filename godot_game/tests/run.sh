@@ -25,6 +25,7 @@ export -f one
     for way in buttons swipe wheel tilt; do echo "--fixed-fps $fps --script res://tests/steering_test.gd -- $way"; done
   done
   for mode in always skip never; do echo "--fixed-fps 60 --script res://tests/ceremony_test.gd -- $mode"; done
+  for people in three two one champion; do echo "--script res://tests/podium_test.gd -- $people"; done
   for map in harbor_loop old_town skyline_ring riverside; do
     echo "--script res://tests/maps_test.gd -- $map"
     echo "--script res://tests/traffic_test.gd -- $map"

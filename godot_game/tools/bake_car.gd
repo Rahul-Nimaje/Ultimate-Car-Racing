@@ -4,6 +4,8 @@ extends SceneTree
 ## Merges about 100 parts into one mesh per material, adds lower detail levels for distance, keeps
 ## wheels and steering wheel movable, and leaves out the Khronos logos, which are not licensed for use.
 ## Output faces +X with the ground at y = 0.
+## With "-- open" it writes car_open.scn instead, whose left door is a part of its own; only tools/flatten.gd
+## needs that file, so delete it afterwards.
 
 const SOURCE := "res://assets/car/car_concept.glb"
 const OUTPUT := "res://assets/car/car.scn"
@@ -18,13 +20,16 @@ func _initialize() -> void:
 	await process_frame
 	var hub: Node3D = source.find_child("WheelRearL", true, false)
 	var steering_at := Vector3(0, 0.654, 0.945)
-	var parts := {"Body": [], "Glass": [], "Interior": [], "Console": [], "Steering": [], "Wheel": []}
+	var open := "open" in OS.get_cmdline_user_args()
+	var parts := {"Door": [], "Body": [], "Glass": [], "Interior": [], "Console": [], "Steering": [], "Wheel": []}
 	for m: MeshInstance3D in source.find_children("*", "MeshInstance3D", true, false):
 		var label := String(m.name)
 		if label in SKIP:
 			continue
 		var wheel := m.get_parent()
-		if String(wheel.name).begins_with("Wheel"):
+		if open and label.contains("DoorL"):
+			parts.Door.append([m, m.global_transform])
+		elif String(wheel.name).begins_with("Wheel"):
 			# One wheel is reused for all four; the front ones are modelled mid-turn.
 			if wheel == hub and not label.contains("BrakePad"):
 				parts.Wheel.append([m, hub.global_transform.affine_inverse() * m.global_transform])
@@ -47,7 +52,7 @@ func _initialize() -> void:
 	model.name = "Model"
 	model.rotation.y = PI / 2
 	_adopt(car, model, car)
-	for part: String in ["Body", "Glass", "Interior", "Console"]:
+	for part: String in ["Body", "Glass", "Interior", "Console"] + (["Door"] if open else []):
 		_adopt(model, _merge(part, parts[part]), car)
 	var steering := _merge("Steering", parts.Steering)
 	steering.position = steering_at
@@ -79,7 +84,7 @@ func _initialize() -> void:
 
 	var packed := PackedScene.new()
 	packed.pack(car)
-	print("saved: ", error_string(ResourceSaver.save(packed, OUTPUT, ResourceSaver.FLAG_COMPRESS)), ", wheel radius ", radius)
+	print("saved: ", error_string(ResourceSaver.save(packed, OUTPUT.replace("car.scn", "car_open.scn") if open else OUTPUT, ResourceSaver.FLAG_COMPRESS)), ", wheel radius ", radius)
 	quit()
 
 

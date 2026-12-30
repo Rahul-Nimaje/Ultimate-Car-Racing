@@ -104,7 +104,26 @@ func _add_part(model: String, part: String, place: Transform3D) -> void:
 	scene.free()
 
 
+## The car whose door opens, for the award ceremony: bake_car.gd -- open, then this with -- open.
+func _open_car() -> void:
+	var model: Node3D = (load("res://assets/car/car_open.scn") as PackedScene).instantiate().get_node("Model")
+	var body: MeshInstance3D = model.get_node("Body")
+	_add_node(body, body.transform)
+	_add_part("car_trim", "Trim", body.transform)
+	_add_node(model.get_node("Glass"), (model.get_node("Glass") as Node3D).transform)
+	_save("open_body")
+	for part: String in ["Interior", "Console", "Steering"]:
+		_add_node(model.get_node(part), (model.get_node(part) as Node3D).transform)
+	_save("open_inside")
+	_add_node(model.get_node("Door"), Transform3D.IDENTITY)
+	_save("open_door")
+
+
 func _initialize() -> void:
+	if "open" in OS.get_cmdline_user_args():
+		_open_car()
+		quit()
+		return
 	var model: Node3D = (load("res://assets/car/car.scn") as PackedScene).instantiate().get_node("Model")
 	var body: MeshInstance3D = model.get_node("Body")
 	_add_node(body, body.transform)
