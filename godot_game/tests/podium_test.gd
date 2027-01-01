@@ -117,7 +117,7 @@ func _initialize() -> void:
 					var miss := podium.guest.palms[pair[0]].origin.distance_to(pair[1])
 					check(miss < (0.02 if podium._gripped > 0.95 else 0.12), "a hand of the guest is off ribbon %d (%.2f m at %.1f s)" % [i + 1, miss, podium._time])
 	check(over, "it ends")
-	check(podium._time < 95 or mode == "champion", "it lasts %.0f s" % podium._time)
+	check(podium._time < 100 or mode == "champion", "it lasts %.0f s" % podium._time)
 	var best := mini(count, 3)
 	check(podium.drivers.size() == best, "%d drivers" % podium.drivers.size())
 	check(calls == range(best, 0, -1), "called in the order %s" % str(calls))

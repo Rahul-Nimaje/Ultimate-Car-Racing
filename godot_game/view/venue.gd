@@ -6,7 +6,7 @@ extends Node3D
 const FLOOR := 0.36
 const BLOCKS := [Vector3(0, 0.72, -0.4), Vector3(-1.05, 0.54, -0.4), Vector3(1.05, 0.54, -0.4)]  ## Middle of each top.
 const METALS := [Color("e8b33a"), Color("c3c9d0"), Color("b8743a")]
-const PLINTH := Vector3(-1.05, 0.36, 1.3)
+const PLINTH := Vector3(-2.8, 0.36, 1.85)
 const PLINTH_HIGH := 0.92
 const HALF := 3.3  ## Of the stage.
 
